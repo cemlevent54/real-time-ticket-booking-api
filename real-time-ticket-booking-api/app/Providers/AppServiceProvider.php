@@ -8,6 +8,8 @@ use App\Repositories\ReservationRepository;
 use App\Repositories\ReservationRepositoryInterface;
 use App\Repositories\SeatRepository;
 use App\Repositories\SeatRepositoryInterface;
+use App\Repositories\TicketRepository;
+use App\Repositories\TicketRepositoryInterface;
 use App\Repositories\UserRepository;
 use App\Repositories\UserRepositoryInterface;
 use Illuminate\Support\ServiceProvider;
@@ -45,6 +47,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             SeatRepositoryInterface::class,
             SeatRepository::class
+        );
+
+        // Ticket Repository Binding
+        $this->app->bind(
+            TicketRepositoryInterface::class,
+            TicketRepository::class
         );
     }
 

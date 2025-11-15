@@ -10,6 +10,7 @@ use App\Models\TransactionLog;
 use App\Repositories\EventRepositoryInterface;
 use App\Repositories\ReservationRepositoryInterface;
 use App\Repositories\SeatRepositoryInterface;
+use App\Repositories\TicketRepositoryInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -38,11 +39,13 @@ class ReservationService
      * @param ReservationRepositoryInterface $reservationRepository
      * @param SeatRepositoryInterface $seatRepository
      * @param EventRepositoryInterface $eventRepository
+     * @param TicketRepositoryInterface $ticketRepository
      */
     public function __construct(
         private ReservationRepositoryInterface $reservationRepository,
         private SeatRepositoryInterface $seatRepository,
-        private EventRepositoryInterface $eventRepository
+        private EventRepositoryInterface $eventRepository,
+        private TicketRepositoryInterface $ticketRepository
     ) {
     }
 
@@ -317,7 +320,7 @@ class ReservationService
                 }
 
                 // Ticket oluştur
-                $ticket = Ticket::create([
+                $ticket = $this->ticketRepository->create([
                     'event_id' => $reservation->event_id,
                     'seat_id' => $reservation->seat_id,
                     'reservation_id' => $reservation->id,
@@ -325,7 +328,7 @@ class ReservationService
                 ]);
 
                 // Rezervasyon status'unu güncelle
-                $this->reservationRepository->update($reservation, ['status' => Reservation::STATUS_CONFIRMED]);
+                $updatedReservation = $this->reservationRepository->update($reservation, ['status' => Reservation::STATUS_CONFIRMED]);
 
                 // Seat status'unu güncelle
                 $seat = $this->seatRepository->findByIdWithLock($reservation->seat_id);
@@ -334,7 +337,7 @@ class ReservationService
                 }
 
                 Log::channel('stderr')->info("✅ [RESERVATION SERVICE] Rezervasyon satın alındı", [
-                    'reservation_id' => $reservation->id,
+                    'reservation_id' => $updatedReservation->id,
                     'ticket_id' => $ticket->id,
                 ]);
 
@@ -343,18 +346,18 @@ class ReservationService
                     'purchase_success',
                     'Rezervasyon başarıyla satın alındı',
                     [
-                        'reservation_id' => $reservation->id,
+                        'reservation_id' => $updatedReservation->id,
                         'ticket_id' => $ticket->id,
-                        'event_id' => $reservation->event_id,
-                        'seat_id' => $reservation->seat_id,
-                        'user_id' => $reservation->user_id,
+                        'event_id' => $updatedReservation->event_id,
+                        'seat_id' => $updatedReservation->seat_id,
+                        'user_id' => $updatedReservation->user_id,
                         'price' => $price,
                         'status' => 'confirmed',
                     ]
                 );
 
                 return [
-                    'reservation' => $reservation->fresh(),
+                    'reservation' => $updatedReservation,
                     'ticket' => $ticket,
                 ];
             });
@@ -389,7 +392,7 @@ class ReservationService
         $activeReservations = $this->reservationRepository->countActiveByEvent($eventId);
 
         // Sold ticket sayısı
-        $soldTickets = Ticket::where('event_id', $eventId)->count();
+        $soldTickets = $this->ticketRepository->countByEvent($eventId);
 
         $available = max(0, $totalSeats - $activeReservations - $soldTickets);
 

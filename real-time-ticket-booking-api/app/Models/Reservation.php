@@ -35,6 +35,7 @@ class Reservation extends Model
         'seat_id',
         'user_id',
         'expires_at',
+        'status',
     ];
 
     /**
@@ -47,6 +48,22 @@ class Reservation extends Model
         return [
             'expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Rezervasyon durumları
+     */
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_EXPIRED = 'expired';
+    public const STATUS_CANCELLED = 'cancelled';
+
+    /**
+     * Rezervasyon aktif mi kontrol eder.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_PENDING && $this->expires_at > now();
     }
 
     /**

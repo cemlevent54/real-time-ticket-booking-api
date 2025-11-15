@@ -49,6 +49,7 @@ class Event extends Model
             'date' => 'date',
             'start_time' => 'datetime',
             'end_time' => 'datetime',
+            'total_seats' => 'integer',
         ];
     }
 

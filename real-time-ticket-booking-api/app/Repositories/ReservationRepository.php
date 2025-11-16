@@ -18,16 +18,14 @@ use Illuminate\Database\Eloquent\Collection;
 class ReservationRepository implements ReservationRepositoryInterface
 {
     /**
-     * ID'ye göre reservation bulur (row lock ile).
+     * ID'ye göre reservation bulur.
      *
      * @param string $id
      * @return Reservation|null
      */
-    public function findByIdWithLock(string $id): ?Reservation
+    public function findById(string $id): ?Reservation
     {
-        return Reservation::where('id', $id)
-            ->lockForUpdate()
-            ->first();
+        return Reservation::find($id);
     }
 
     /**
@@ -43,22 +41,6 @@ class ReservationRepository implements ReservationRepositoryInterface
             ->where('seat_id', $seatId)
             ->where('status', Reservation::STATUS_PENDING)
             ->where('expires_at', '>', now())
-            ->lockForUpdate()
-            ->first();
-    }
-
-    /**
-     * Event ve seat'e göre herhangi bir reservation bulur (expired dahil).
-     *
-     * @param string $eventId
-     * @param string $seatId
-     * @return Reservation|null
-     */
-    public function findByEventAndSeat(string $eventId, string $seatId): ?Reservation
-    {
-        return Reservation::where('event_id', $eventId)
-            ->where('seat_id', $seatId)
-            ->lockForUpdate()
             ->first();
     }
 

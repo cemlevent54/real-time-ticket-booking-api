@@ -52,7 +52,8 @@ class ReservationService
     /**
      * Yeni rezervasyon oluşturur.
      * 
-     * Transaction ve row locking ile eşzamanlılık sorunlarını önler.
+     * Unique constraint yaklaşımı: Veritabanı unique constraint'i eşzamanlılık kontrolünü yapar.
+     * Insert sırasında duplicate entry hatası alınırsa, koltuk zaten rezervasyonlu demektir.
      * 
      * @param string $eventId
      * @param string $seatId
@@ -89,8 +90,8 @@ class ReservationService
                     throw new ModelNotFoundException("Event bulunamadı.");
                 }
 
-                // Seat'i lock ile al (pessimistic locking)
-                $seat = $this->seatRepository->findByIdWithLock($seatId);
+                // Seat'i al (lock gerek yok, unique constraint kontrol edecek)
+                $seat = $this->seatRepository->findById($seatId);
                 if (!$seat) {
                     throw new ModelNotFoundException("Seat bulunamadı.");
                 }
@@ -127,81 +128,58 @@ class ReservationService
                     ]);
                 }
 
-                // Aynı event ve seat için rezervasyon var mı kontrol et
-                $existingReservation = $this->reservationRepository->findByEventAndSeat($eventId, $seatId);
+                // Expired rezervasyonları temizle (opsiyonel, cleanup job zaten yapıyor ama runtime'da da kontrol edebiliriz)
+                $existingReservation = $this->reservationRepository->findActiveByEventAndSeat($eventId, $seatId);
+                if ($existingReservation && $existingReservation->expires_at <= now()) {
+                    Log::channel('stderr')->info("🧹 [RESERVATION SERVICE] Expired rezervasyon temizleniyor", [
+                        'reservation_id' => $existingReservation->id,
+                    ]);
+                    $this->reservationRepository->forceDelete($existingReservation);
+                    $this->seatRepository->updateStatus($seat, 'available');
+                }
 
-                if ($existingReservation) {
-                    // Eğer rezervasyon expired ise hard delete yap (unique constraint için)
-                    if (
-                        $existingReservation->status === Reservation::STATUS_PENDING &&
-                        $existingReservation->expires_at <= now()
-                    ) {
-                        Log::channel('stderr')->info("🧹 [RESERVATION SERVICE] Expired rezervasyon kalıcı olarak siliniyor", [
-                            'reservation_id' => $existingReservation->id,
+                // Rezervasyon oluştur - Unique constraint violation kontrolü
+                $expiresAt = now()->addMinutes(self::RESERVATION_EXPIRY_MINUTES);
+
+                try {
+                    $reservation = $this->reservationRepository->create([
+                        'event_id' => $eventId,
+                        'seat_id' => $seatId,
+                        'user_id' => $userId,
+                        'expires_at' => $expiresAt,
+                        'status' => Reservation::STATUS_PENDING,
+                    ]);
+                } catch (\Illuminate\Database\QueryException $e) {
+                    // Unique constraint violation kontrolü
+                    // MySQL: 1062, SQLite: 19, PostgreSQL: 23505
+                    $errorCode = $e->errorInfo[1] ?? 0;
+                    if (in_array($errorCode, [1062, 19, 23505]) || str_contains($e->getMessage(), 'UNIQUE constraint')) {
+                        Log::channel('stderr')->warning("⚠️ [RESERVATION SERVICE] Unique constraint violation - Koltuk zaten rezervasyonlu", [
+                            'event_id' => $eventId,
+                            'seat_id' => $seatId,
+                            'error_code' => $errorCode,
                         ]);
 
-                        // Expired rezervasyonu hard delete yap (unique constraint'i kaldırmak için)
-                        $this->reservationRepository->forceDelete($existingReservation);
-
-                        // Seat'i tekrar müsait yap
-                        if ($seat->status === 'reserved') {
-                            $this->seatRepository->updateStatus($seat, 'available');
-                        }
-                    }
-                    // Eğer rezervasyon aktif ise hata ver
-                    elseif ($existingReservation->isActive()) {
-                        Log::channel('stderr')->warning("⚠️ [RESERVATION SERVICE] Bu koltuk için zaten aktif rezervasyon var", [
-                            'reservation_id' => $existingReservation->id,
-                        ]);
-
-                        // Transaction log: Aktif rezervasyon var
+                        // Transaction log: Unique constraint violation
                         $this->createTransactionLog(
                             'reservation_failed',
-                            'Rezervasyon başarısız: Aktif rezervasyon mevcut',
+                            'Rezervasyon başarısız: Unique constraint violation',
                             [
                                 'event_id' => $eventId,
                                 'seat_id' => $seatId,
                                 'user_id' => $userId,
-                                'reason' => 'active_reservation_exists',
-                                'existing_reservation_id' => $existingReservation->id,
+                                'reason' => 'unique_constraint_violation',
+                                'error_code' => $errorCode,
                             ]
                         );
 
                         throw ValidationException::withMessages([
-                            'seat_id' => ['Bu koltuk için zaten aktif bir rezervasyon bulunmaktadır.'],
+                            'seat_id' => ['Bu koltuk zaten rezervasyonlu.'],
                         ]);
                     }
-                    // Eğer rezervasyon cancelled veya expired ise, hard delete yap (unique constraint için)
-                    // Confirmed rezervasyonları tutuyoruz çünkü ticket ile ilişkili
-                    elseif (in_array($existingReservation->status, [Reservation::STATUS_CANCELLED, Reservation::STATUS_EXPIRED])) {
-                        Log::channel('stderr')->info("🗑️ [RESERVATION SERVICE] Eski rezervasyon kalıcı olarak siliniyor (unique constraint için)", [
-                            'reservation_id' => $existingReservation->id,
-                            'status' => $existingReservation->status,
-                        ]);
-                        // Hard delete yap (unique constraint'i kaldırmak için)
-                        $this->reservationRepository->forceDelete($existingReservation);
-                    }
-                    // Eğer rezervasyon confirmed ise, ticket ile ilişkili olduğu için silmiyoruz
-                    // Bu durumda hata ver
-                    elseif ($existingReservation->status === Reservation::STATUS_CONFIRMED) {
-                        Log::channel('stderr')->warning("⚠️ [RESERVATION SERVICE] Bu koltuk için zaten satın alınmış rezervasyon var", [
-                            'reservation_id' => $existingReservation->id,
-                        ]);
-                        throw ValidationException::withMessages([
-                            'seat_id' => ['Bu koltuk zaten satın alınmış.'],
-                        ]);
-                    }
+                    // Diğer hatalar için exception'ı tekrar fırlat
+                    throw $e;
                 }
-
-                // Rezervasyon oluştur
-                $expiresAt = now()->addMinutes(self::RESERVATION_EXPIRY_MINUTES);
-                $reservation = $this->reservationRepository->create([
-                    'event_id' => $eventId,
-                    'seat_id' => $seatId,
-                    'user_id' => $userId,
-                    'expires_at' => $expiresAt,
-                    'status' => Reservation::STATUS_PENDING,
-                ]);
 
                 // Seat status'unu güncelle
                 $this->seatRepository->updateStatus($seat, 'reserved');
@@ -276,8 +254,8 @@ class ReservationService
 
         try {
             return DB::transaction(function () use ($reservationId, $price) {
-                // Rezervasyonu lock ile al
-                $reservation = $this->reservationRepository->findByIdWithLock($reservationId);
+                // Rezervasyonu al (lock gerek yok, unique constraint kontrol edecek)
+                $reservation = $this->reservationRepository->findById($reservationId);
                 if (!$reservation) {
                     throw new ModelNotFoundException("Rezervasyon bulunamadı.");
                 }
@@ -330,8 +308,8 @@ class ReservationService
                 // Rezervasyon status'unu güncelle
                 $updatedReservation = $this->reservationRepository->update($reservation, ['status' => Reservation::STATUS_CONFIRMED]);
 
-                // Seat status'unu güncelle
-                $seat = $this->seatRepository->findByIdWithLock($reservation->seat_id);
+                // Seat status'unu güncelle (lock gerek yok)
+                $seat = $this->seatRepository->findById($reservation->seat_id);
                 if ($seat) {
                     $this->seatRepository->updateStatus($seat, 'sold');
                 }
@@ -429,7 +407,7 @@ class ReservationService
         ]);
 
         return DB::transaction(function () use ($reservationId, $userId) {
-            $reservation = $this->reservationRepository->findByIdWithLock($reservationId);
+            $reservation = $this->reservationRepository->findById($reservationId);
             if (!$reservation) {
                 throw new ModelNotFoundException("Rezervasyon bulunamadı.");
             }
@@ -451,8 +429,8 @@ class ReservationService
             // Rezervasyonu iptal et
             $this->reservationRepository->update($reservation, ['status' => Reservation::STATUS_CANCELLED]);
 
-            // Seat'i tekrar müsait yap
-            $seat = $this->seatRepository->findByIdWithLock($reservation->seat_id);
+            // Seat'i tekrar müsait yap (lock gerek yok)
+            $seat = $this->seatRepository->findById($reservation->seat_id);
             if ($seat) {
                 $this->seatRepository->updateStatus($seat, 'available');
             }
@@ -482,8 +460,8 @@ class ReservationService
 
         foreach ($expiredReservations as $reservation) {
             DB::transaction(function () use ($reservation, &$count) {
-                // Seat'i tekrar müsait yap
-                $seat = $this->seatRepository->findByIdWithLock($reservation->seat_id);
+                // Seat'i tekrar müsait yap (lock gerek yok)
+                $seat = $this->seatRepository->findById($reservation->seat_id);
                 if ($seat && $seat->status === 'reserved') {
                     $this->seatRepository->updateStatus($seat, 'available');
                 }

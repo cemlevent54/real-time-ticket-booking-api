@@ -14,7 +14,18 @@ use Illuminate\Database\Eloquent\Collection;
 class SeatRepository implements SeatRepositoryInterface
 {
     /**
-     * ID'ye göre seat bulur (row lock ile).
+     * ID'ye göre seat bulur.
+     *
+     * @param string $id
+     * @return Seat|null
+     */
+    public function findById(string $id): ?Seat
+    {
+        return Seat::find($id);
+    }
+
+    /**
+     * ID'ye göre seat bulur (row lock ile) - Opsiyonel, gerekirse kullanılabilir.
      *
      * @param string $id
      * @return Seat|null

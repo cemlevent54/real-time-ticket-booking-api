@@ -16,12 +16,12 @@ use Illuminate\Database\Eloquent\Collection;
 interface ReservationRepositoryInterface
 {
     /**
-     * ID'ye göre reservation bulur (row lock ile).
+     * ID'ye göre reservation bulur.
      *
      * @param string $id
      * @return Reservation|null
      */
-    public function findByIdWithLock(string $id): ?Reservation;
+    public function findById(string $id): ?Reservation;
 
     /**
      * Event ve seat'e göre aktif reservation bulur.
@@ -31,15 +31,6 @@ interface ReservationRepositoryInterface
      * @return Reservation|null
      */
     public function findActiveByEventAndSeat(string $eventId, string $seatId): ?Reservation;
-
-    /**
-     * Event ve seat'e göre herhangi bir reservation bulur (expired dahil).
-     *
-     * @param string $eventId
-     * @param string $seatId
-     * @return Reservation|null
-     */
-    public function findByEventAndSeat(string $eventId, string $seatId): ?Reservation;
 
     /**
      * Yeni reservation oluşturur.
@@ -89,5 +80,6 @@ interface ReservationRepositoryInterface
      * @return bool
      */
     public function forceDelete(Reservation $reservation): bool;
+
 }
 

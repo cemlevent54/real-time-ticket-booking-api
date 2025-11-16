@@ -1,0 +1,123 @@
+{
+	"info": {
+		"_postman_id": "9ddbc086-61af-4e34-bd5c-3e6ad97eedb5",
+		"name": "reservation-endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "40957819"
+	},
+	"item": [
+		{
+			"name": "/api/reservations",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"event_id\": \"019a8d89-4a45-714d-9ebd-f5aec43d576b\",  \"seat_id\": \"cf03a608-0cd9-4213-af40-d3c94e30e4df\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{LOCAL_URL}}/api/reservations",
+					"host": [
+						"{{LOCAL_URL}}"
+					],
+					"path": [
+						"api",
+						"reservations"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "/api/reservations/purchase",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"reservation_id\": \"019a8d96-46c6-703b-a061-e8c9af940ef6\",\r\n  \"price\": 100.00\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{LOCAL_URL}}/api/reservations/purchase",
+					"host": [
+						"{{LOCAL_URL}}"
+					],
+					"path": [
+						"api",
+						"reservations",
+						"purchase"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "/api/reservations/events/:eventId/available",
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"reservation_id\": \"019a898a-d95d-700c-8549-80059dfcf83d\",\r\n  \"price\": 100.00\r\n}"
+				},
+				"url": {
+					"raw": "{{LOCAL_URL}}/api/reservations/events/019a897b-9ac4-7104-94ac-2513703c1081/available",
+					"host": [
+						"{{LOCAL_URL}}"
+					],
+					"path": [
+						"api",
+						"reservations",
+						"events",
+						"019a897b-9ac4-7104-94ac-2513703c1081",
+						"available"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

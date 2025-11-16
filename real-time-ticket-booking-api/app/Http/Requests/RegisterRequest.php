@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * RegisterRequest
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece register isteği validasyonundan sorumludur.
+ * This class is only responsible for registration request validation.
  */
 class RegisterRequest extends FormRequest
 {
@@ -42,11 +42,11 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'İsim alanı zorunludur.',
-            'email.required' => 'Email alanı zorunludur.',
-            'email.email' => 'Geçerli bir email adresi giriniz.',
-            'password.required' => 'Şifre alanı zorunludur.',
-            'password.min' => 'Şifre en az 8 karakter olmalıdır.',
+            'name.required' => 'Name field is required.',
+            'email.required' => 'Email field is required.',
+            'email.email' => 'Please enter a valid email address.',
+            'password.required' => 'Password field is required.',
+            'password.min' => 'Password must be at least 8 characters.',
         ];
     }
 }

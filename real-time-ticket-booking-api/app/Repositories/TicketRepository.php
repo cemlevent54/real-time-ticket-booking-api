@@ -8,16 +8,16 @@ use App\Models\Ticket;
  * TicketRepository Implementation
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece veritabanı işlemlerinden sorumludur.
- * İş mantığı içermez, sadece veri erişim katmanını yönetir.
+ * This class is only responsible for database operations.
+ * Does not contain business logic, only manages the data access layer.
  * 
  * SOLID - Dependency Inversion Principle (DIP):
- * TicketRepositoryInterface'e bağımlıdır, somut Ticket model'ine değil.
+ * Depends on TicketRepositoryInterface, not on concrete Ticket model.
  */
 class TicketRepository implements TicketRepositoryInterface
 {
     /**
-     * Yeni ticket oluşturur.
+     * Create a new ticket.
      *
      * @param array $data
      * @return Ticket
@@ -28,7 +28,7 @@ class TicketRepository implements TicketRepositoryInterface
     }
 
     /**
-     * Event için satılmış ticket sayısını getirir.
+     * Get count of sold tickets for event.
      *
      * @param string $eventId
      * @return int

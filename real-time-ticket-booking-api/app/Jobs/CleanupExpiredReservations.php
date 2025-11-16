@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * CleanupExpiredReservations Job
  * 
- * Süresi dolmuş rezervasyonları temizler.
- * Queue ile çalışır, cron job tarafından tetiklenir.
+ * Cleans up expired reservations.
+ * Works with queue, triggered by cron job.
  */
 class CleanupExpiredReservations implements ShouldQueue
 {
@@ -33,11 +33,11 @@ class CleanupExpiredReservations implements ShouldQueue
      */
     public function handle(ReservationService $reservationService): void
     {
-        Log::channel('stderr')->info("🔄 [CLEANUP JOB] Süresi dolmuş rezervasyonlar temizleniyor");
+        Log::channel('stderr')->info("[CLEANUP JOB] Cleaning up expired reservations");
 
         $count = $reservationService->cleanupExpiredReservations($this->limit);
 
-        Log::channel('stderr')->info("✅ [CLEANUP JOB] Temizleme tamamlandı", [
+        Log::channel('stderr')->info("[CLEANUP JOB] Cleanup completed", [
             'cleaned_count' => $count,
         ]);
     }

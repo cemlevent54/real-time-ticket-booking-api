@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
  * SeatController
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu controller sadece HTTP request/response yönetiminden sorumludur.
+ * This controller is only responsible for HTTP request/response management.
  */
 class SeatController extends Controller
 {
@@ -23,7 +23,7 @@ class SeatController extends Controller
     }
 
     /**
-     * Event için seat'leri listeler.
+     * List seats for an event.
      * 
      * @param string $eventId
      * @param Request $request
@@ -48,7 +48,7 @@ class SeatController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Seat\'ler başarıyla getirildi.',
+                'message' => 'Seats retrieved successfully.',
                 'data' => [
                     'seats' => $seats,
                     'total' => $seats->count(),
@@ -57,7 +57,7 @@ class SeatController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Seat\'ler getirilirken bir hata oluştu.',
+                'message' => 'An error occurred while retrieving seats.',
                 'error' => $e->getMessage(),
             ], 500);
         }

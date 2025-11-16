@@ -10,14 +10,14 @@ use Illuminate\Database\Eloquent\Collection;
  * EventRepository Interface
  * 
  * SOLID - Interface Segregation Principle (ISP):
- * Bu interface sadece Event veri erişim işlemlerini tanımlar.
- * Repository pattern ile veri erişim katmanını soyutlar ve
- * bağımlılıkları tersine çevirir (Dependency Inversion Principle).
+ * This interface only defines Event data access operations.
+ * Abstracts the data access layer with repository pattern and
+ * inverts dependencies (Dependency Inversion Principle).
  */
 interface EventRepositoryInterface
 {
     /**
-     * Tüm event'leri getirir (paginated).
+     * Get all events (paginated).
      *
      * @param int $perPage
      * @return LengthAwarePaginator
@@ -25,7 +25,7 @@ interface EventRepositoryInterface
     public function getAll(int $perPage = 15): LengthAwarePaginator;
 
     /**
-     * ID'ye göre event bulur.
+     * Find event by ID.
      *
      * @param string $id
      * @return Event|null
@@ -33,7 +33,7 @@ interface EventRepositoryInterface
     public function findById(string $id): ?Event;
 
     /**
-     * Yeni event oluşturur.
+     * Create a new event.
      *
      * @param array $data
      * @return Event
@@ -41,7 +41,7 @@ interface EventRepositoryInterface
     public function create(array $data): Event;
 
     /**
-     * Event'i günceller.
+     * Update event.
      *
      * @param Event $event
      * @param array $data
@@ -50,7 +50,7 @@ interface EventRepositoryInterface
     public function update(Event $event, array $data): Event;
 
     /**
-     * Event'i siler (soft delete).
+     * Delete event (soft delete).
      *
      * @param Event $event
      * @return bool
@@ -58,7 +58,7 @@ interface EventRepositoryInterface
     public function delete(Event $event): bool;
 
     /**
-     * Event'i kalıcı olarak siler.
+     * Permanently delete event.
      *
      * @param Event $event
      * @return bool

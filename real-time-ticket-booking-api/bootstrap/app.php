@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Global middleware - tüm istekleri logla
+        // Global middleware - log all requests and responses
         $middleware->append(\App\Http\Middleware\RequestLogging::class);
 
         $middleware->alias([

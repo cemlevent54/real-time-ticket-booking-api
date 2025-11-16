@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Collection;
  * SeatRepository Implementation
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece veritabanı işlemlerinden sorumludur.
+ * This class is only responsible for database operations.
  */
 class SeatRepository implements SeatRepositoryInterface
 {
     /**
-     * ID'ye göre seat bulur.
+     * Find seat by ID.
      *
      * @param string $id
      * @return Seat|null
@@ -25,7 +25,7 @@ class SeatRepository implements SeatRepositoryInterface
     }
 
     /**
-     * ID'ye göre seat bulur (row lock ile) - Opsiyonel, gerekirse kullanılabilir.
+     * Find seat by ID (with row lock) - Optional, can be used if needed.
      *
      * @param string $id
      * @return Seat|null
@@ -38,7 +38,7 @@ class SeatRepository implements SeatRepositoryInterface
     }
 
     /**
-     * Event için müsait seat'leri getirir.
+     * Get available seats for event.
      *
      * @param string $eventId
      * @param int $limit
@@ -53,7 +53,7 @@ class SeatRepository implements SeatRepositoryInterface
     }
 
     /**
-     * Event için toplam seat sayısını getirir.
+     * Get total seat count for event.
      *
      * @param string $eventId
      * @return int
@@ -64,7 +64,7 @@ class SeatRepository implements SeatRepositoryInterface
     }
 
     /**
-     * Seat status'unu günceller.
+     * Update seat status.
      *
      * @param Seat $seat
      * @param string $status
@@ -76,17 +76,17 @@ class SeatRepository implements SeatRepositoryInterface
     }
 
     /**
-     * Toplu seat oluşturur.
+     * Create seats in bulk.
      *
      * @param string $eventId
      * @param int $totalSeats
-     * @return int Oluşturulan seat sayısı
+     * @return int Number of seats created
      */
     public function createBulk(string $eventId, int $totalSeats): int
     {
         $seats = [];
-        $rows = range('A', 'Z'); // A-Z arası satırlar
-        $seatsPerRow = ceil($totalSeats / 26); // Her satırda kaç koltuk
+        $rows = range('A', 'Z'); // Rows from A to Z
+        $seatsPerRow = ceil($totalSeats / 26); // Number of seats per row
 
         $seatNumber = 1;
         $rowIndex = 0;
@@ -109,14 +109,14 @@ class SeatRepository implements SeatRepositoryInterface
             $seatNumber++;
             $columnInRow++;
 
-            // Eğer satır dolduysa bir sonraki satıra geç
+            // If row is full, move to next row
             if ($columnInRow > $seatsPerRow) {
                 $rowIndex++;
                 $columnInRow = 1;
             }
         }
 
-        // Toplu insert
+        // Bulk insert
         \App\Models\Seat::insert($seats);
 
         return count($seats);

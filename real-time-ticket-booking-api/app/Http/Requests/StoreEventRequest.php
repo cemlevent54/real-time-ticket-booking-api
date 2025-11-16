@@ -10,7 +10,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
  * StoreEventRequest
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece event oluşturma isteği validasyonundan sorumludur.
+ * This class is only responsible for event creation request validation.
  */
 class StoreEventRequest extends FormRequest
 {
@@ -19,12 +19,12 @@ class StoreEventRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // JWT middleware ile korunacak
+        return true; // Protected by JWT middleware
     }
 
     /**
      * Handle a failed validation attempt.
-     * API istekleri için JSON response döndürür.
+     * Returns JSON response for API requests.
      *
      * @param  \Illuminate\Contracts\Validation\Validator  $validator
      * @return void
@@ -36,7 +36,7 @@ class StoreEventRequest extends FormRequest
         throw new HttpResponseException(
             response()->json([
                 'success' => false,
-                'message' => 'Validasyon hatası.',
+                'message' => 'Validation error.',
                 'errors' => $validator->errors(),
             ], 422)
         );
@@ -66,20 +66,20 @@ class StoreEventRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Event adı zorunludur.',
-            'name.max' => 'Event adı en fazla 255 karakter olabilir.',
-            'date.required' => 'Tarih zorunludur.',
-            'date.date' => 'Geçerli bir tarih giriniz.',
-            'date.after_or_equal' => 'Tarih bugünden önce olamaz.',
-            'start_time.required' => 'Başlangıç saati zorunludur.',
-            'start_time.date_format' => 'Başlangıç saati formatı geçersiz (H:i:s).',
-            'end_time.required' => 'Bitiş saati zorunludur.',
-            'end_time.date_format' => 'Bitiş saati formatı geçersiz (H:i:s).',
-            'end_time.after' => 'Bitiş saati başlangıç saatinden sonra olmalıdır.',
-            'total_seats.required' => 'Toplam koltuk sayısı zorunludur.',
-            'total_seats.integer' => 'Toplam koltuk sayısı bir tam sayı olmalıdır.',
-            'total_seats.min' => 'Toplam koltuk sayısı en az 1 olmalıdır.',
-            'total_seats.max' => 'Toplam koltuk sayısı en fazla 10000 olabilir.',
+            'name.required' => 'Event name is required.',
+            'name.max' => 'Event name cannot exceed 255 characters.',
+            'date.required' => 'Date is required.',
+            'date.date' => 'Please enter a valid date.',
+            'date.after_or_equal' => 'Date cannot be before today.',
+            'start_time.required' => 'Start time is required.',
+            'start_time.date_format' => 'Start time format is invalid (H:i:s).',
+            'end_time.required' => 'End time is required.',
+            'end_time.date_format' => 'End time format is invalid (H:i:s).',
+            'end_time.after' => 'End time must be after start time.',
+            'total_seats.required' => 'Total seats is required.',
+            'total_seats.integer' => 'Total seats must be an integer.',
+            'total_seats.min' => 'Total seats must be at least 1.',
+            'total_seats.max' => 'Total seats cannot exceed 10000.',
         ];
     }
 }

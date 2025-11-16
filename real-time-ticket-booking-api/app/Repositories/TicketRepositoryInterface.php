@@ -8,14 +8,14 @@ use App\Models\Ticket;
  * TicketRepository Interface
  * 
  * SOLID - Interface Segregation Principle (ISP):
- * Bu interface sadece Ticket veri erişim işlemlerini tanımlar.
- * Repository pattern ile veri erişim katmanını soyutlar ve
- * bağımlılıkları tersine çevirir (Dependency Inversion Principle).
+ * This interface only defines Ticket data access operations.
+ * Abstracts the data access layer with repository pattern and
+ * inverts dependencies (Dependency Inversion Principle).
  */
 interface TicketRepositoryInterface
 {
     /**
-     * Yeni ticket oluşturur.
+     * Create a new ticket.
      *
      * @param array $data
      * @return Ticket
@@ -23,7 +23,7 @@ interface TicketRepositoryInterface
     public function create(array $data): Ticket;
 
     /**
-     * Event için satılmış ticket sayısını getirir.
+     * Get count of sold tickets for event.
      *
      * @param string $eventId
      * @return int

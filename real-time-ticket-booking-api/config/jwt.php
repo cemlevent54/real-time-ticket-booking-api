@@ -6,9 +6,9 @@ return [
     | JWT Secret Key
     |--------------------------------------------------------------------------
     |
-    | JWT token'ları imzalamak için kullanılan gizli anahtar.
-    | .env dosyasında JWT_SECRET olarak tanımlanmalıdır.
-    | Güvenlik için production'da güçlü bir anahtar kullanın.
+    | Secret key used to sign JWT tokens.
+    | Should be defined as JWT_SECRET in .env file.
+    | Use a strong key in production for security.
     |
     */
     'secret' => env('JWT_SECRET', 'your-secret-key-change-this-in-production'),
@@ -18,8 +18,8 @@ return [
     | JWT Algorithm
     |--------------------------------------------------------------------------
     |
-    | JWT token imzalama algoritması.
-    | HS256 (HMAC SHA256) varsayılan olarak kullanılır.
+    | JWT token signing algorithm.
+    | HS256 (HMAC SHA256) is used by default.
     |
     */
     'algorithm' => env('JWT_ALGORITHM', 'HS256'),
@@ -29,8 +29,8 @@ return [
     | JWT Token Expiration
     |--------------------------------------------------------------------------
     |
-    | JWT token'ın geçerlilik süresi (saniye cinsinden).
-    | Varsayılan: 3600 saniye (1 saat)
+    | JWT token validity period (in seconds).
+    | Default: 3600 seconds (1 hour)
     |
     */
     'expiration' => env('JWT_EXPIRATION', 3600),
@@ -40,10 +40,10 @@ return [
     | JWT Token Refresh Time
     |--------------------------------------------------------------------------
     |
-    | Token yenileme için kalan süre (saniye cinsinden).
-    | Bu sürenin altında kalan token'lar yenilenebilir.
+    | Remaining time for token refresh (in seconds).
+    | Tokens below this time can be refreshed.
     |
     */
-    'refresh_time' => env('JWT_REFRESH_TIME', 300), // 5 dakika
+    'refresh_time' => env('JWT_REFRESH_TIME', 300), // 5 minutes
 ];
 

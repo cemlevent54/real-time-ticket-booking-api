@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * LoginRequest
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece login isteği validasyonundan sorumludur.
+ * This class is only responsible for login request validation.
  */
 class LoginRequest extends FormRequest
 {
@@ -41,9 +41,9 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email alanı zorunludur.',
-            'email.email' => 'Geçerli bir email adresi giriniz.',
-            'password.required' => 'Şifre alanı zorunludur.',
+            'email.required' => 'Email field is required.',
+            'email.email' => 'Please enter a valid email address.',
+            'password.required' => 'Password field is required.',
         ];
     }
 }

@@ -14,11 +14,11 @@ use Illuminate\Validation\ValidationException;
  * ReservationController
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu controller sadece HTTP request/response yönetiminden sorumludur.
- * Hiçbir iş mantığı içermez, tüm işlemleri ReservationService'e delegasyon yapar.
+ * This controller is only responsible for HTTP request/response management.
+ * It does not contain any business logic, delegates all operations to ReservationService.
  * 
  * SOLID - Dependency Inversion Principle (DIP):
- * ReservationService'e bağımlıdır, constructor injection ile enjekte edilir.
+ * Depends on ReservationService, injected via constructor injection.
  */
 class ReservationController extends Controller
 {
@@ -31,7 +31,7 @@ class ReservationController extends Controller
     }
 
     /**
-     * Yeni rezervasyon oluşturur.
+     * Create a new reservation.
      * 
      * @param CreateReservationRequest $request
      * @return JsonResponse
@@ -48,7 +48,7 @@ class ReservationController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Rezervasyon başarıyla oluşturuldu.',
+                'message' => 'Reservation created successfully.',
                 'data' => [
                     'reservation' => $reservation,
                     'expires_at' => $reservation->expires_at->format('Y-m-d H:i:s'),
@@ -63,20 +63,20 @@ class ReservationController extends Controller
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rezervasyon oluşturulamadı.',
+                'message' => 'Failed to create reservation.',
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rezervasyon oluşturulurken bir hata oluştu.',
+                'message' => 'An error occurred while creating the reservation.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Rezervasyonu satın alır (ticket oluşturur).
+     * Purchase a reservation (creates a ticket).
      * 
      * @param PurchaseReservationRequest $request
      * @return JsonResponse
@@ -91,7 +91,7 @@ class ReservationController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Rezervasyon başarıyla satın alındı.',
+                'message' => 'Reservation purchased successfully.',
                 'data' => [
                     'reservation' => $result['reservation'],
                     'ticket' => $result['ticket'],
@@ -105,20 +105,20 @@ class ReservationController extends Controller
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rezervasyon satın alınamadı.',
+                'message' => 'Failed to purchase reservation.',
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rezervasyon satın alınırken bir hata oluştu.',
+                'message' => 'An error occurred while purchasing the reservation.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Event için kalan bilet sayısını getirir.
+     * Get available seats count for an event.
      * 
      * @param string $eventId
      * @return JsonResponse
@@ -130,20 +130,20 @@ class ReservationController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Kalan bilet sayısı başarıyla getirildi.',
+                'message' => 'Available seats count retrieved successfully.',
                 'data' => $data,
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kalan bilet sayısı getirilirken bir hata oluştu.',
+                'message' => 'An error occurred while retrieving available seats count.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Rezervasyonu iptal eder.
+     * Cancel a reservation.
      * 
      * @param string $id
      * @param Request $request
@@ -157,7 +157,7 @@ class ReservationController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Rezervasyon başarıyla iptal edildi.',
+                'message' => 'Reservation cancelled successfully.',
             ], 200);
         } catch (ModelNotFoundException $e) {
             return response()->json([
@@ -167,13 +167,13 @@ class ReservationController extends Controller
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rezervasyon iptal edilemedi.',
+                'message' => 'Failed to cancel reservation.',
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Rezervasyon iptal edilirken bir hata oluştu.',
+                'message' => 'An error occurred while cancelling the reservation.',
                 'error' => $e->getMessage(),
             ], 500);
         }

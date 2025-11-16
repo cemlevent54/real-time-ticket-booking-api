@@ -14,12 +14,12 @@ use Illuminate\Validation\ValidationException;
  * EventController
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu controller sadece HTTP request/response yönetiminden sorumludur.
- * Hiçbir iş mantığı içermez, tüm işlemleri EventService'e delegasyon yapar.
+ * This controller is only responsible for HTTP request/response management.
+ * It does not contain any business logic, delegates all operations to EventService.
  * 
  * SOLID - Dependency Inversion Principle (DIP):
- * EventService'e bağımlıdır, constructor injection ile enjekte edilir.
- * Bu sayede test edilebilirlik ve esneklik artar.
+ * Depends on EventService, injected via constructor injection.
+ * This increases testability and flexibility.
  */
 class EventController extends Controller
 {
@@ -32,7 +32,7 @@ class EventController extends Controller
     }
 
     /**
-     * Tüm event'leri listeler (paginated).
+     * List all events (paginated).
      * 
      * @param Request $request
      * @return JsonResponse
@@ -45,20 +45,20 @@ class EventController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Event\'ler başarıyla getirildi.',
+                'message' => 'Events retrieved successfully.',
                 'data' => $events,
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event\'ler getirilirken bir hata oluştu.',
+                'message' => 'An error occurred while retrieving events.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Belirli bir event'i getirir.
+     * Get a specific event.
      * 
      * @param string $id
      * @return JsonResponse
@@ -70,25 +70,25 @@ class EventController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Event başarıyla getirildi.',
+                'message' => 'Event retrieved successfully.',
                 'data' => $event,
             ], 200);
         } catch (ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event bulunamadı.',
+                'message' => 'Event not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event getirilirken bir hata oluştu.',
+                'message' => 'An error occurred while retrieving the event.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Yeni event oluşturur.
+     * Create a new event.
      * 
      * @param StoreEventRequest $request
      * @return JsonResponse
@@ -100,26 +100,26 @@ class EventController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Event başarıyla oluşturuldu.',
+                'message' => 'Event created successfully.',
                 'data' => $event,
             ], 201);
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event oluşturulurken validasyon hatası oluştu.',
+                'message' => 'Validation error occurred while creating the event.',
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event oluşturulurken bir hata oluştu.',
+                'message' => 'An error occurred while creating the event.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Event'i günceller.
+     * Update an event.
      * 
      * @param UpdateEventRequest $request
      * @param string $id
@@ -132,31 +132,31 @@ class EventController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Event başarıyla güncellendi.',
+                'message' => 'Event updated successfully.',
                 'data' => $event,
             ], 200);
         } catch (ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event bulunamadı.',
+                'message' => 'Event not found.',
             ], 404);
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event güncellenirken validasyon hatası oluştu.',
+                'message' => 'Validation error occurred while updating the event.',
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event güncellenirken bir hata oluştu.',
+                'message' => 'An error occurred while updating the event.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Event için seat'leri oluşturur (mevcut event'ler için).
+     * Create seats for an existing event.
      * 
      * @param string $id
      * @return JsonResponse
@@ -168,7 +168,7 @@ class EventController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Seat\'ler başarıyla oluşturuldu.',
+                'message' => 'Seats created successfully.',
                 'data' => [
                     'created_seats' => $createdSeats,
                 ],
@@ -181,20 +181,20 @@ class EventController extends Controller
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Seat\'ler oluşturulurken validasyon hatası oluştu.',
+                'message' => 'Validation error occurred while creating seats.',
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Seat\'ler oluşturulurken bir hata oluştu.',
+                'message' => 'An error occurred while creating seats.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Event'i siler (soft delete).
+     * Delete an event (soft delete).
      * 
      * @param string $id
      * @return JsonResponse
@@ -206,17 +206,17 @@ class EventController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Event başarıyla silindi.',
+                'message' => 'Event deleted successfully.',
             ], 200);
         } catch (ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event bulunamadı.',
+                'message' => 'Event not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Event silinirken bir hata oluştu.',
+                'message' => 'An error occurred while deleting the event.',
                 'error' => $e->getMessage(),
             ], 500);
         }

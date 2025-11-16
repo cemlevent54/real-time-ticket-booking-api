@@ -23,11 +23,11 @@ class EventServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Mock'ları oluştur
+        // Create mocks
         $this->eventRepositoryMock = Mockery::mock(EventRepositoryInterface::class);
         $this->seatRepositoryMock = Mockery::mock(SeatRepositoryInterface::class);
 
-        // Service'i mock'larla oluştur
+        // Create service with mocks
         $this->eventService = new EventService(
             $this->eventRepositoryMock,
             $this->seatRepositoryMock
@@ -41,7 +41,7 @@ class EventServiceTest extends TestCase
     }
 
     /**
-     * Test: Tüm event'leri getirme
+     * Test: Get all events
      */
     public function test_get_all_success(): void
     {
@@ -60,7 +60,7 @@ class EventServiceTest extends TestCase
     }
 
     /**
-     * Test: ID'ye göre event bulma - Başarılı
+     * Test: Find event by ID - Success
      */
     public function test_find_by_id_success(): void
     {
@@ -88,7 +88,7 @@ class EventServiceTest extends TestCase
     }
 
     /**
-     * Test: ID'ye göre event bulma - Event bulunamadı
+     * Test: Find event by ID - Event not found
      */
     public function test_find_by_id_not_found(): void
     {
@@ -107,7 +107,7 @@ class EventServiceTest extends TestCase
     }
 
     /**
-     * Test: Event oluşturma - Başarılı
+     * Test: Create event - Success
      */
     public function test_create_success(): void
     {
@@ -147,26 +147,26 @@ class EventServiceTest extends TestCase
     }
 
     /**
-     * Test: Event oluşturma - Başlangıç saati bitiş saatinden sonra
+     * Test: Create event - Start time after end time
      */
     public function test_create_invalid_time_range(): void
     {
         $data = [
             'name' => 'Test Event',
             'date' => '2024-12-25',
-            'start_time' => '23:00:00', // Bitiş saatinden sonra
+            'start_time' => '23:00:00', // After end time
             'end_time' => '20:00:00',
             'total_seats' => 100,
         ];
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Başlangıç saati bitiş saatinden önce olmalıdır.');
+        $this->expectExceptionMessage('Start time must be before end time.');
 
         $this->eventService->create($data);
     }
 
     /**
-     * Test: Event oluşturma - Başlangıç saati bitiş saatine eşit
+     * Test: Create event - Start time equals end time
      */
     public function test_create_equal_start_end_time(): void
     {
@@ -174,24 +174,24 @@ class EventServiceTest extends TestCase
             'name' => 'Test Event',
             'date' => '2024-12-25',
             'start_time' => '20:00:00',
-            'end_time' => '20:00:00', // Başlangıç saatine eşit
+            'end_time' => '20:00:00', // Equal to start time
             'total_seats' => 100,
         ];
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Başlangıç saati bitiş saatinden önce olmalıdır.');
+        $this->expectExceptionMessage('Start time must be before end time.');
 
         $this->eventService->create($data);
     }
 
     /**
-     * Test: Event güncelleme - Başarılı
+     * Test: Update event - Success
      */
     public function test_update_success(): void
     {
         $eventId = '019a897b-9ac4-7104-94ac-2513703c1081';
 
-        // Event objesini partial mock'la - toArray() metodunu override et
+        // Partially mock Event object - override toArray() method
         $existingEvent = Mockery::mock(Event::class)->makePartial();
         $existingEvent->id = $eventId;
         $existingEvent->name = 'Old Event Name';
@@ -200,7 +200,7 @@ class EventServiceTest extends TestCase
         $existingEvent->end_time = '23:00:00';
         $existingEvent->total_seats = 100;
 
-        // toArray() metodunu mock'la - validateDateTime için gerekli
+        // Mock toArray() method - needed for validateDateTime
         $existingEventArray = [
             'id' => $eventId,
             'name' => 'Old Event Name',
@@ -244,7 +244,7 @@ class EventServiceTest extends TestCase
     }
 
     /**
-     * Test: Event güncelleme - Event bulunamadı
+     * Test: Update event - Event not found
      */
     public function test_update_event_not_found(): void
     {
@@ -258,13 +258,13 @@ class EventServiceTest extends TestCase
             ->andReturn(null);
 
         $this->expectException(ModelNotFoundException::class);
-        $this->expectExceptionMessage('Event bulunamadı.');
+        $this->expectExceptionMessage('Event not found.');
 
         $this->eventService->update($eventId, $updateData);
     }
 
     /**
-     * Test: Event güncelleme - Geçersiz saat aralığı
+     * Test: Update event - Invalid time range
      */
     public function test_update_invalid_time_range(): void
     {
@@ -279,7 +279,7 @@ class EventServiceTest extends TestCase
         $existingEvent->total_seats = 100;
 
         $updateData = [
-            'start_time' => '23:00:00', // Bitiş saatinden sonra
+            'start_time' => '23:00:00', // After end time
             'end_time' => '20:00:00',
         ];
 
@@ -290,13 +290,13 @@ class EventServiceTest extends TestCase
             ->andReturn($existingEvent);
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Başlangıç saati bitiş saatinden önce olmalıdır.');
+        $this->expectExceptionMessage('Start time must be before end time.');
 
         $this->eventService->update($eventId, $updateData);
     }
 
     /**
-     * Test: Event için seat oluşturma - Başarılı
+     * Test: Create seats for event - Success
      */
     public function test_create_seats_for_event_success(): void
     {
@@ -317,7 +317,7 @@ class EventServiceTest extends TestCase
             ->shouldReceive('countByEvent')
             ->once()
             ->with($eventId)
-            ->andReturn(0); // Henüz seat yok
+            ->andReturn(0); // No seats yet
 
         $this->seatRepositoryMock
             ->shouldReceive('createBulk')
@@ -331,7 +331,7 @@ class EventServiceTest extends TestCase
     }
 
     /**
-     * Test: Event için seat oluşturma - Event bulunamadı
+     * Test: Create seats for event - Event not found
      */
     public function test_create_seats_for_event_not_found(): void
     {
@@ -344,13 +344,13 @@ class EventServiceTest extends TestCase
             ->andReturn(null);
 
         $this->expectException(ModelNotFoundException::class);
-        $this->expectExceptionMessage('Event bulunamadı.');
+        $this->expectExceptionMessage('Event not found.');
 
         $this->eventService->createSeatsForEvent($eventId);
     }
 
     /**
-     * Test: Event için seat oluşturma - Zaten seat'ler var
+     * Test: Create seats for event - Seats already exist
      */
     public function test_create_seats_for_event_already_exists(): void
     {
@@ -371,16 +371,16 @@ class EventServiceTest extends TestCase
             ->shouldReceive('countByEvent')
             ->once()
             ->with($eventId)
-            ->andReturn(100); // Zaten seat'ler var
+            ->andReturn(100); // Seats already exist
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bu event için zaten seat\'ler oluşturulmuş.');
+        $this->expectExceptionMessage('Seats have already been created for this event.');
 
         $this->eventService->createSeatsForEvent($eventId);
     }
 
     /**
-     * Test: Event silme - Başarılı
+     * Test: Delete event - Success
      */
     public function test_delete_success(): void
     {
@@ -408,7 +408,7 @@ class EventServiceTest extends TestCase
     }
 
     /**
-     * Test: Event silme - Event bulunamadı
+     * Test: Delete event - Event not found
      */
     public function test_delete_event_not_found(): void
     {
@@ -421,7 +421,7 @@ class EventServiceTest extends TestCase
             ->andReturn(null);
 
         $this->expectException(ModelNotFoundException::class);
-        $this->expectExceptionMessage('Event bulunamadı.');
+        $this->expectExceptionMessage('Event not found.');
 
         $this->eventService->delete($eventId);
     }

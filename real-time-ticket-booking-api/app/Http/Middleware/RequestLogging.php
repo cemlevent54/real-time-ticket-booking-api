@@ -10,8 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * RequestLogging Middleware
  * 
- * Tüm HTTP isteklerini ve yanıtlarını detaylı şekilde loglar.
- * CMD'de daha detaylı loglar görmek için kullanılır.
+ * Logs all HTTP requests and responses in detail.
+ * Used to see more detailed logs in the command line.
  */
 class RequestLogging
 {
@@ -24,20 +24,20 @@ class RequestLogging
     {
         $startTime = microtime(true);
 
-        // Request bilgilerini logla
+        // Log request information
         $this->logRequest($request);
 
-        // Response'u yakala
+        // Capture response
         $response = $next($request);
 
-        // Response bilgilerini logla
+        // Log response information
         $this->logResponse($request, $response, $startTime);
 
         return $response;
     }
 
     /**
-     * Request bilgilerini loglar.
+     * Log request information.
      */
     private function logRequest(Request $request): void
     {
@@ -46,20 +46,20 @@ class RequestLogging
         $ip = $request->ip();
         $userAgent = $request->userAgent();
 
-        // Request body (şifreleri gizle)
+        // Request body (hide passwords)
         $body = $request->all();
         if (isset($body['password'])) {
             $body['password'] = '***';
         }
 
-        // Headers (Authorization token'ı gizle)
+        // Headers (hide Authorization token)
         $headers = $request->headers->all();
         if (isset($headers['authorization'])) {
             $headers['authorization'] = ['Bearer ***'];
         }
 
         Log::channel('stderr')->info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-        Log::channel('stderr')->info("📥 INCOMING REQUEST", [
+        Log::channel('stderr')->info("INCOMING REQUEST", [
             'method' => $method,
             'url' => $url,
             'ip' => $ip,
@@ -71,21 +71,21 @@ class RequestLogging
     }
 
     /**
-     * Response bilgilerini loglar.
+     * Log response information.
      */
     private function logResponse(Request $request, Response $response, float $startTime): void
     {
-        $duration = round((microtime(true) - $startTime) * 1000, 2); // milisaniye
+        $duration = round((microtime(true) - $startTime) * 1000, 2); // milliseconds
         $statusCode = $response->getStatusCode();
         $method = $request->method();
         $url = $request->fullUrl();
 
-        // Response body (uzunsa kısalt)
+        // Response body (truncate if too long)
         $content = $response->getContent();
         $responseData = json_decode($content, true);
 
         if (json_last_error() === JSON_ERROR_NONE) {
-            // Token'ı gizle
+            // Hide token
             if (isset($responseData['data']['token'])) {
                 $responseData['data']['token'] = substr($responseData['data']['token'], 0, 20) . '...';
             }
@@ -94,11 +94,11 @@ class RequestLogging
             $body = strlen($content) > 200 ? substr($content, 0, 200) . '...' : $content;
         }
 
-        // Status code'a göre emoji ve renk
+        // Get emoji and color based on status code
         $statusEmoji = $this->getStatusEmoji($statusCode);
         $statusColor = $this->getStatusColor($statusCode);
 
-        Log::channel('stderr')->info("📤 OUTGOING RESPONSE", [
+        Log::channel('stderr')->info("OUTGOING RESPONSE", [
             'method' => $method,
             'url' => $url,
             'status' => $statusCode,
@@ -111,7 +111,7 @@ class RequestLogging
     }
 
     /**
-     * Status code'a göre emoji döner.
+     * Returns emoji based on status code.
      */
     private function getStatusEmoji(int $statusCode): string
     {
@@ -125,7 +125,7 @@ class RequestLogging
     }
 
     /**
-     * Status code'a göre renk döner (console için).
+     * Returns color based on status code (for console).
      */
     private function getStatusColor(int $statusCode): string
     {

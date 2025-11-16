@@ -10,7 +10,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
  * PurchaseReservationRequest
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece rezervasyon satın alma isteği validasyonundan sorumludur.
+ * This class is only responsible for reservation purchase request validation.
  */
 class PurchaseReservationRequest extends FormRequest
 {
@@ -19,7 +19,7 @@ class PurchaseReservationRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // JWT middleware ile korunacak
+        return true; // Protected by JWT middleware
     }
 
     /**
@@ -30,7 +30,7 @@ class PurchaseReservationRequest extends FormRequest
         throw new HttpResponseException(
             response()->json([
                 'success' => false,
-                'message' => 'Validasyon hatası.',
+                'message' => 'Validation error.',
                 'errors' => $validator->errors(),
             ], 422)
         );
@@ -57,11 +57,11 @@ class PurchaseReservationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reservation_id.required' => 'Rezervasyon ID zorunludur.',
-            'reservation_id.uuid' => 'Rezervasyon ID geçerli bir UUID olmalıdır.',
-            'price.required' => 'Fiyat zorunludur.',
-            'price.numeric' => 'Fiyat bir sayı olmalıdır.',
-            'price.min' => 'Fiyat 0 veya daha büyük olmalıdır.',
+            'reservation_id.required' => 'Reservation ID is required.',
+            'reservation_id.uuid' => 'Reservation ID must be a valid UUID.',
+            'price.required' => 'Price is required.',
+            'price.numeric' => 'Price must be a number.',
+            'price.min' => 'Price must be 0 or greater.',
         ];
     }
 }

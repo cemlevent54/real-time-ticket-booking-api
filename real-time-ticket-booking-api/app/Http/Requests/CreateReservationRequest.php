@@ -10,7 +10,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
  * CreateReservationRequest
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece rezervasyon oluşturma isteği validasyonundan sorumludur.
+ * This class is only responsible for reservation creation request validation.
  */
 class CreateReservationRequest extends FormRequest
 {
@@ -19,7 +19,7 @@ class CreateReservationRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // JWT middleware ile korunacak
+        return true; // Protected by JWT middleware
     }
 
     /**
@@ -30,7 +30,7 @@ class CreateReservationRequest extends FormRequest
         throw new HttpResponseException(
             response()->json([
                 'success' => false,
-                'message' => 'Validasyon hatası.',
+                'message' => 'Validation error.',
                 'errors' => $validator->errors(),
             ], 422)
         );
@@ -57,10 +57,10 @@ class CreateReservationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'event_id.required' => 'Event ID zorunludur.',
-            'event_id.uuid' => 'Event ID geçerli bir UUID olmalıdır.',
-            'seat_id.required' => 'Seat ID zorunludur.',
-            'seat_id.uuid' => 'Seat ID geçerli bir UUID olmalıdır.',
+            'event_id.required' => 'Event ID is required.',
+            'event_id.uuid' => 'Event ID must be a valid UUID.',
+            'seat_id.required' => 'Seat ID is required.',
+            'seat_id.uuid' => 'Seat ID must be a valid UUID.',
         ];
     }
 }

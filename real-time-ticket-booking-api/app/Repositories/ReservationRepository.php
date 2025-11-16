@@ -9,16 +9,16 @@ use Illuminate\Database\Eloquent\Collection;
  * ReservationRepository Implementation
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece veritabanı işlemlerinden sorumludur.
- * İş mantığı içermez, sadece veri erişim katmanını yönetir.
+ * This class is only responsible for database operations.
+ * Does not contain business logic, only manages the data access layer.
  * 
  * SOLID - Dependency Inversion Principle (DIP):
- * ReservationRepositoryInterface'e bağımlıdır, somut Reservation model'ine değil.
+ * Depends on ReservationRepositoryInterface, not on concrete Reservation model.
  */
 class ReservationRepository implements ReservationRepositoryInterface
 {
     /**
-     * ID'ye göre reservation bulur.
+     * Find reservation by ID.
      *
      * @param string $id
      * @return Reservation|null
@@ -29,7 +29,7 @@ class ReservationRepository implements ReservationRepositoryInterface
     }
 
     /**
-     * Event ve seat'e göre aktif reservation bulur.
+     * Find active reservation by event and seat.
      *
      * @param string $eventId
      * @param string $seatId
@@ -45,7 +45,7 @@ class ReservationRepository implements ReservationRepositoryInterface
     }
 
     /**
-     * Yeni reservation oluşturur.
+     * Create a new reservation.
      *
      * @param array $data
      * @return Reservation
@@ -56,7 +56,7 @@ class ReservationRepository implements ReservationRepositoryInterface
     }
 
     /**
-     * Reservation'i günceller.
+     * Update reservation.
      *
      * @param Reservation $reservation
      * @param array $data
@@ -69,7 +69,7 @@ class ReservationRepository implements ReservationRepositoryInterface
     }
 
     /**
-     * Süresi dolmuş reservation'ları getirir.
+     * Get expired reservations.
      *
      * @param int $limit
      * @return Collection
@@ -83,7 +83,7 @@ class ReservationRepository implements ReservationRepositoryInterface
     }
 
     /**
-     * Event için aktif reservation sayısını getirir.
+     * Get count of active reservations for event.
      *
      * @param string $eventId
      * @return int
@@ -97,7 +97,7 @@ class ReservationRepository implements ReservationRepositoryInterface
     }
 
     /**
-     * Reservation'i iptal eder.
+     * Cancel reservation.
      *
      * @param Reservation $reservation
      * @return bool
@@ -108,7 +108,7 @@ class ReservationRepository implements ReservationRepositoryInterface
     }
 
     /**
-     * Reservation'i kalıcı olarak siler (hard delete).
+     * Permanently delete reservation (hard delete).
      *
      * @param Reservation $reservation
      * @return bool

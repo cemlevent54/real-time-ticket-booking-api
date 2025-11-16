@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 class ReservationRaceConditionTest extends TestCase
 {
-    // TestCase zaten DatabaseMigrations kullanıyor, RefreshDatabase'e gerek yok
+    // TestCase already uses DatabaseMigrations, RefreshDatabase not needed
 
     private array $users = [];
     private array $tokens = [];
@@ -20,29 +20,29 @@ class ReservationRaceConditionTest extends TestCase
     private ?Seat $targetSeat = null;
 
     /**
-     * Test senaryosu:
-     * 1. 5 kullanıcı register ve login olsun (JWT token'ları alınsın)
-     * 2. 25 Kasım 2025, 21-23 saatleri arasında 2 kapasiteli bir event oluşturulsun
-     * 3. Bir kullanıcı bilet satın alsın (kapasite 1'e düşsün)
-     * 4. 4 kullanıcı aynı koltuk için aynı anda bilet almaya çalışsın (race condition testi)
+     * Test scenario:
+     * 1. 5 users register and login (JWT tokens obtained)
+     * 2. Create an event with 2 capacity for November 25, 2025, between 21-23 hours
+     * 3. One user purchases a ticket (capacity drops to 1)
+     * 4. 4 users try to purchase tickets for the same seat at the same time (race condition test)
      */
     public function test_reservation_race_condition_scenario(): void
     {
-        // 1. 5 kullanıcı register ve login olsun
+        // 1. 5 users register and login
         $this->registerAndLoginUsers(5);
 
-        // 2. 25 Kasım 2025, 21-23 saatleri arasında 2 kapasiteli bir event oluşturulsun
+        // 2. Create an event with 2 capacity for November 25, 2025, between 21-23 hours
         $this->createEvent();
 
-        // 3. Bir kullanıcı bilet satın alsın (kapasite 1'e düşsün)
+        // 3. One user purchases a ticket (capacity drops to 1)
         $this->purchaseFirstTicket();
 
-        // 4. 4 kullanıcı aynı koltuk için aynı anda bilet almaya çalışsın
+        // 4. 4 users try to purchase tickets for the same seat at the same time
         $this->raceConditionTest();
     }
 
     /**
-     * 5 kullanıcı register ve login yapar, JWT token'ları alır
+     * Registers and logs in 5 users, obtains JWT tokens
      */
     private function registerAndLoginUsers(int $count): void
     {
@@ -88,21 +88,21 @@ class ReservationRaceConditionTest extends TestCase
             $token = $loginResponse->json('data.token');
             $this->tokens[] = $token;
 
-            // Token'ın geçerli olduğunu kontrol et
+            // Check if token is valid
             $this->assertNotEmpty($token);
         }
 
-        // 5 kullanıcı oluşturuldu mu kontrol et
+        // Check if 5 users were created
         $this->assertCount(5, $this->users);
         $this->assertCount(5, $this->tokens);
     }
 
     /**
-     * 25 Kasım 2025, 21-23 saatleri arasında 2 kapasiteli bir event oluşturur
+     * Creates an event with 2 capacity for November 25, 2025, between 21-23 hours
      */
     private function createEvent(): void
     {
-        // İlk kullanıcının token'ını kullan (admin gibi)
+        // Use first user's token (like admin)
         $token = $this->tokens[0];
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
@@ -133,24 +133,24 @@ class ReservationRaceConditionTest extends TestCase
         $this->assertEquals('Test Konser', $this->event->name);
         $this->assertEquals(2, $this->event->total_seats);
 
-        // Event için seat'lerin otomatik oluşturulduğunu kontrol et
+        // Check if seats were automatically created for event
         $seats = Seat::where('event_id', $this->event->id)->get();
         $this->assertCount(2, $seats);
 
-        // İlk seat'i target seat olarak seç
+        // Select first seat as target seat
         $this->targetSeat = $seats->first();
         $this->assertNotNull($this->targetSeat);
     }
 
     /**
-     * Bir kullanıcı bilet satın alır (kapasite 1'e düşer)
+     * One user purchases a ticket (capacity drops to 1)
      */
     private function purchaseFirstTicket(): void
     {
         $user = $this->users[0];
         $token = $this->tokens[0];
 
-        // Önce rezervasyon oluştur
+        // First create reservation
         $reservationResponse = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/reservations', [
                 'event_id' => $this->event->id,
@@ -169,7 +169,7 @@ class ReservationRaceConditionTest extends TestCase
 
         $reservationId = $reservationResponse->json('data.reservation.id');
 
-        // Rezervasyonu satın al (ticket oluştur)
+        // Purchase reservation (create ticket)
         $purchaseResponse = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/reservations/purchase', [
                 'reservation_id' => $reservationId,
@@ -186,16 +186,16 @@ class ReservationRaceConditionTest extends TestCase
                 ],
             ]);
 
-        // Ticket oluşturuldu mu kontrol et
+        // Check if ticket was created
         $ticket = Ticket::where('reservation_id', $reservationId)->first();
         $this->assertNotNull($ticket);
         $this->assertEquals($this->targetSeat->id, $ticket->seat_id);
 
-        // Seat durumunun 'sold' olduğunu kontrol et
+        // Check if seat status is 'sold'
         $this->targetSeat->refresh();
         $this->assertEquals('sold', $this->targetSeat->status);
 
-        // Kalan bilet sayısını kontrol et
+        // Check remaining ticket count
         $availableResponse = $this->withHeader('Authorization', "Bearer {$token}")
             ->getJson("/api/reservations/events/{$this->event->id}/available");
 
@@ -211,34 +211,34 @@ class ReservationRaceConditionTest extends TestCase
     }
 
     /**
-     * 4 kullanıcı aynı koltuk için aynı anda bilet almaya çalışır (race condition testi)
-     * Not: Aynı seat zaten satıldığı için, kalan 1 seat için rezervasyon yapmaya çalışacaklar
+     * 4 users try to purchase tickets for the same seat at the same time (race condition test)
+     * Note: Since the same seat is already sold, they will try to make reservations for the remaining 1 seat
      */
     private function raceConditionTest(): void
     {
-        // Kalan 1 seat'i bul
+        // Find remaining 1 seat
         $availableSeat = Seat::where('event_id', $this->event->id)
             ->where('status', 'available')
             ->first();
 
-        $this->assertNotNull($availableSeat, 'Kalan 1 seat bulunamadı');
+        $this->assertNotNull($availableSeat, 'Remaining 1 seat not found');
 
-        // 4 kullanıcı (user 1 zaten bilet aldı, user 2-5 kullanılacak)
+        // 4 users (user 1 already purchased ticket, users 2-5 will be used)
         $concurrentUsers = array_slice($this->users, 1, 4); // users[1], users[2], users[3], users[4]
         $concurrentTokens = array_slice($this->tokens, 1, 4); // tokens[1], tokens[2], tokens[3], tokens[4]
 
         $this->assertCount(4, $concurrentUsers);
         $this->assertCount(4, $concurrentTokens);
 
-        // Eşzamanlı istekleri simüle et - Laravel test helper'ları kullanarak
-        // Not: Gerçek HTTP istekleri yerine Laravel test helper'ları kullanıyoruz
-        // çünkü test ortamında sunucu çalışmıyor ve veritabanı izolasyonu var
-        // Race condition testi için veritabanı transaction ve lock mekanizması zaten test ediliyor
+        // Simulate concurrent requests - using Laravel test helpers
+        // Note: We use Laravel test helpers instead of real HTTP requests
+        // because the server is not running in test environment and there is database isolation
+        // Race condition test already tests database transaction and lock mechanism
 
         $responses = [];
 
-        // 4 isteği hızlıca sırayla gönder (race condition simülasyonu)
-        // Her istek aynı veritabanı transaction'ında çalışacak ve lock mekanizması test edilecek
+        // Send 4 requests quickly in sequence (race condition simulation)
+        // Each request will run in the same database transaction and lock mechanism will be tested
         foreach ($concurrentTokens as $index => $token) {
             $responses[$index] = $this->withHeader('Authorization', "Bearer {$token}")
                 ->postJson('/api/reservations', [
@@ -247,7 +247,7 @@ class ReservationRaceConditionTest extends TestCase
                 ]);
         }
 
-        // Sonuçları analiz et
+        // Analyze results
         $successfulReservations = 0;
         $failedReservations = 0;
 
@@ -262,24 +262,24 @@ class ReservationRaceConditionTest extends TestCase
             }
         }
 
-        // Sadece 1 rezervasyon başarılı olmalı (kapasite 1 kaldı)
-        $this->assertEquals(1, $successfulReservations, 'Sadece 1 rezervasyon başarılı olmalı');
-        $this->assertEquals(3, $failedReservations, '3 rezervasyon başarısız olmalı');
+        // Only 1 reservation should be successful (capacity is 1 remaining)
+        $this->assertEquals(1, $successfulReservations, 'Only 1 reservation should be successful');
+        $this->assertEquals(3, $failedReservations, '3 reservations should fail');
 
-        // Veritabanında sadece 1 aktif rezervasyon olmalı
+        // There should be only 1 active reservation in database
         $activeReservations = Reservation::where('event_id', $this->event->id)
             ->where('seat_id', $availableSeat->id)
             ->where('status', 'pending')
             ->where('expires_at', '>', now())
             ->count();
 
-        $this->assertEquals(1, $activeReservations, 'Sadece 1 aktif rezervasyon olmalı');
+        $this->assertEquals(1, $activeReservations, 'Only 1 active reservation should exist');
 
-        // Toplam satılan + rezerve edilen = 2 olmalı (kapasite doldu)
+        // Total sold + reserved = 2 (capacity is full)
         $soldTickets = Ticket::where('event_id', $this->event->id)->count();
-        $this->assertEquals(1, $soldTickets, '1 ticket satılmış olmalı');
+        $this->assertEquals(1, $soldTickets, '1 ticket should be sold');
 
-        // Kalan bilet sayısı 0 olmalı
+        // Remaining ticket count should be 0
         $token = $this->tokens[0];
         $availableResponse = $this->withHeader('Authorization', "Bearer {$token}")
             ->getJson("/api/reservations/events/{$this->event->id}/available");

@@ -10,7 +10,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
  * UpdateEventRequest
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece event güncelleme isteği validasyonundan sorumludur.
+ * This class is only responsible for event update request validation.
  */
 class UpdateEventRequest extends FormRequest
 {
@@ -19,12 +19,12 @@ class UpdateEventRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // JWT middleware ile korunacak
+        return true; // Protected by JWT middleware
     }
 
     /**
      * Handle a failed validation attempt.
-     * API istekleri için JSON response döndürür.
+     * Returns JSON response for API requests.
      *
      * @param  \Illuminate\Contracts\Validation\Validator  $validator
      * @return void
@@ -36,7 +36,7 @@ class UpdateEventRequest extends FormRequest
         throw new HttpResponseException(
             response()->json([
                 'success' => false,
-                'message' => 'Validasyon hatası.',
+                'message' => 'Validation error.',
                 'errors' => $validator->errors(),
             ], 422)
         );
@@ -66,16 +66,16 @@ class UpdateEventRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.string' => 'Event adı bir metin olmalıdır.',
-            'name.max' => 'Event adı en fazla 255 karakter olabilir.',
-            'date.date' => 'Geçerli bir tarih giriniz.',
-            'date.after_or_equal' => 'Tarih bugünden önce olamaz.',
-            'start_time.date_format' => 'Başlangıç saati formatı geçersiz (H:i:s).',
-            'end_time.date_format' => 'Bitiş saati formatı geçersiz (H:i:s).',
-            'end_time.after' => 'Bitiş saati başlangıç saatinden sonra olmalıdır.',
-            'total_seats.integer' => 'Toplam koltuk sayısı bir tam sayı olmalıdır.',
-            'total_seats.min' => 'Toplam koltuk sayısı en az 1 olmalıdır.',
-            'total_seats.max' => 'Toplam koltuk sayısı en fazla 10000 olabilir.',
+            'name.string' => 'Event name must be a string.',
+            'name.max' => 'Event name cannot exceed 255 characters.',
+            'date.date' => 'Please enter a valid date.',
+            'date.after_or_equal' => 'Date cannot be before today.',
+            'start_time.date_format' => 'Start time format is invalid (H:i:s).',
+            'end_time.date_format' => 'End time format is invalid (H:i:s).',
+            'end_time.after' => 'End time must be after start time.',
+            'total_seats.integer' => 'Total seats must be an integer.',
+            'total_seats.min' => 'Total seats must be at least 1.',
+            'total_seats.max' => 'Total seats cannot exceed 10000.',
         ];
     }
 }

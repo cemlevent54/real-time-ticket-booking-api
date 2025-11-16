@@ -8,8 +8,8 @@ use Illuminate\Console\Command;
 /**
  * CleanupExpiredReservationsCommand
  * 
- * Süresi dolmuş rezervasyonları temizlemek için artisan command.
- * Queue worker olmadan direkt çalıştırılabilir.
+ * Artisan command to clean up expired reservations.
+ * Can be run directly without a queue worker.
  */
 class CleanupExpiredReservationsCommand extends Command
 {
@@ -18,14 +18,14 @@ class CleanupExpiredReservationsCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'reservations:cleanup-expired {--limit=100 : İşlenecek maksimum rezervasyon sayısı}';
+    protected $signature = 'reservations:cleanup-expired {--limit=100 : Maximum number of reservations to process}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Süresi dolmuş rezervasyonları temizler';
+    protected $description = 'Cleans up expired reservations';
 
     /**
      * Execute the console command.
@@ -34,14 +34,14 @@ class CleanupExpiredReservationsCommand extends Command
     {
         $limit = (int) $this->option('limit');
 
-        $this->info("🔄 Süresi dolmuş rezervasyonlar temizleniyor... (Limit: {$limit})");
+        $this->info("🔄 Cleaning up expired reservations... (Limit: {$limit})");
 
         $count = $reservationService->cleanupExpiredReservations($limit);
 
         if ($count > 0) {
-            $this->info("✅ {$count} adet süresi dolmuş rezervasyon temizlendi.");
+            $this->info("✅ {$count} expired reservation(s) cleaned up.");
         } else {
-            $this->info("ℹ️ Temizlenecek süresi dolmuş rezervasyon bulunamadı.");
+            $this->info("ℹ️ No expired reservations found to clean up.");
         }
 
         return Command::SUCCESS;

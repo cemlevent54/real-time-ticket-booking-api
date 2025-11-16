@@ -13,12 +13,12 @@ use Illuminate\Validation\ValidationException;
  * AuthController
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu controller sadece HTTP request/response yönetiminden sorumludur.
- * Hiçbir iş mantığı içermez, tüm işlemleri AuthService'e delegasyon yapar.
+ * This controller is only responsible for HTTP request/response management.
+ * It does not contain any business logic, delegates all operations to AuthService.
  * 
  * SOLID - Dependency Inversion Principle (DIP):
- * AuthService'e bağımlıdır, constructor injection ile enjekte edilir.
- * Bu sayede test edilebilirlik ve esneklik artar.
+ * Depends on AuthService, injected via constructor injection.
+ * This increases testability and flexibility.
  */
 class AuthController extends Controller
 {
@@ -31,7 +31,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Kullanıcı kaydı yapar.
+     * Register a new user.
      * 
      * @param RegisterRequest $request
      * @return JsonResponse
@@ -43,7 +43,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Kayıt başarılı.',
+                'message' => 'Registration successful.',
                 'data' => [
                     'user' => [
                         'id' => $result['user']->id,
@@ -56,14 +56,14 @@ class AuthController extends Controller
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kayıt başarısız.',
+                'message' => 'Registration failed.',
                 'errors' => $e->errors(),
             ], 422);
         }
     }
 
     /**
-     * Kullanıcı girişi yapar.
+     * Authenticate user and return JWT token.
      * 
      * @param LoginRequest $request
      * @return JsonResponse
@@ -75,7 +75,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Giriş başarılı.',
+                'message' => 'Login successful.',
                 'data' => [
                     'user' => [
                         'id' => $result['user']->id,
@@ -88,31 +88,23 @@ class AuthController extends Controller
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Giriş başarısız.',
+                'message' => 'Login failed.',
                 'errors' => $e->errors(),
             ], 422);
         }
     }
 
     /**
-     * Kullanıcı çıkışı yapar.
-     * 
-     * Not: JWT stateless olduğu için token'ı veritabanından silmeye gerek yok.
-     * Client tarafında token'ı silmek yeterlidir.
-     * Eğer token blacklist mekanizması istiyorsanız, ayrı bir tablo oluşturup
-     * token'ları orada saklayabilirsiniz.
+     * Logout user.
      * 
      * @param Request $request
      * @return JsonResponse
      */
     public function logout(Request $request): JsonResponse
     {
-        // JWT stateless olduğu için token'ı veritabanından silmeye gerek yok
-        // Client tarafında token'ı silmek yeterlidir
-
         return response()->json([
             'success' => true,
-            'message' => 'Çıkış başarılı. Token\'ı client tarafında siliniz.',
+            'message' => 'Logout successful.',
         ], 200);
     }
 }

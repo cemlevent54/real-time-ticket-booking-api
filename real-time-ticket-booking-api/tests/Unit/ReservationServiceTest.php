@@ -32,14 +32,14 @@ class ReservationServiceTest extends TestCase
     {
         parent::setUp();
 
-        // Mock'ları oluştur
+        // Create mocks
         $this->eventRepositoryMock = Mockery::mock(EventRepositoryInterface::class);
         $this->reservationRepositoryMock = Mockery::mock(ReservationRepositoryInterface::class);
         $this->seatRepositoryMock = Mockery::mock(SeatRepositoryInterface::class);
         $this->ticketRepositoryMock = Mockery::mock(TicketRepositoryInterface::class);
 
-        // Service'i mock'larla oluştur
-        // Constructor sırası: ReservationRepository, SeatRepository, EventRepository, TicketRepository
+        // Create service with mocks
+        // Constructor order: ReservationRepository, SeatRepository, EventRepository, TicketRepository
         $this->reservationService = new ReservationService(
             $this->reservationRepositoryMock,
             $this->seatRepositoryMock,
@@ -55,7 +55,7 @@ class ReservationServiceTest extends TestCase
     }
 
     /**
-     * Test: Başarılı rezervasyon oluşturma
+     * Test: Successful reservation creation
      */
     public function test_create_reservation_success(): void
     {
@@ -113,7 +113,7 @@ class ReservationServiceTest extends TestCase
             ->with($seat, 'reserved')
             ->andReturn(true);
 
-        // Test - RefreshDatabase zaten transaction yönetiyor, DB::transaction() mock'u gerekmez
+        // Test - RefreshDatabase already manages transaction, DB::transaction() mock not needed
         $result = $this->reservationService->createReservation($eventId, $seatId, $userId);
 
         $this->assertInstanceOf(Reservation::class, $result);
@@ -122,7 +122,7 @@ class ReservationServiceTest extends TestCase
     }
 
     /**
-     * Test: Seat müsait değil
+     * Test: Seat not available
      */
     public function test_create_reservation_seat_not_available(): void
     {
@@ -136,7 +136,7 @@ class ReservationServiceTest extends TestCase
         $seat = new Seat();
         $seat->id = $seatId;
         $seat->event_id = $eventId;
-        $seat->status = 'reserved'; // Müsait değil
+        $seat->status = 'reserved'; // Not available
 
         $this->eventRepositoryMock
             ->shouldReceive('findById')
@@ -151,13 +151,13 @@ class ReservationServiceTest extends TestCase
             ->andReturn($seat);
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bu koltuk müsait değil.');
+        $this->expectExceptionMessage('This seat is not available.');
 
         $this->reservationService->createReservation($eventId, $seatId, $userId);
     }
 
     /**
-     * Test: Aktif rezervasyon var
+     * Test: Active reservation exists
      */
     public function test_create_reservation_active_reservation_exists(): void
     {
@@ -190,16 +190,16 @@ class ReservationServiceTest extends TestCase
             ->with($seatId)
             ->andReturn($seat);
 
-        // findActiveByEventAndSeat aktif rezervasyon döndürür (expires_at > now())
+        // findActiveByEventAndSeat returns active reservation (expires_at > now())
         $this->reservationRepositoryMock
             ->shouldReceive('findActiveByEventAndSeat')
             ->once()
             ->with($eventId, $seatId)
             ->andReturn($existingReservation);
 
-        // Aktif rezervasyon var, expired değil (expires_at > now())
-        // Service'de expired kontrolü yapılır ama expired değil, bu yüzden create çağrılır
-        // Unique constraint violation hatası alınır
+        // Active reservation exists, not expired (expires_at > now())
+        // Service checks for expired but it's not expired, so create is called
+        // Unique constraint violation error is received
         $previousException = new \Exception('UNIQUE constraint failed: reservations.event_id, reservations.seat_id');
         $queryException = new \Illuminate\Database\QueryException(
             'sqlite',
@@ -208,7 +208,7 @@ class ReservationServiceTest extends TestCase
             $previousException
         );
         // errorInfo[1] = 19 (SQLite unique constraint error code)
-        // Reflection kullanarak errorInfo'yu set et
+        // Set errorInfo using Reflection
         $reflection = new \ReflectionClass($queryException);
         $errorInfoProperty = $reflection->getProperty('errorInfo');
         $errorInfoProperty->setAccessible(true);
@@ -220,13 +220,13 @@ class ReservationServiceTest extends TestCase
             ->andThrow($queryException);
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bu koltuk zaten rezervasyonlu.');
+        $this->expectExceptionMessage('This seat is already reserved.');
 
         $this->reservationService->createReservation($eventId, $seatId, $userId);
     }
 
     /**
-     * Test: Expired rezervasyon temizleme
+     * Test: Expired reservation cleanup
      */
     public function test_create_reservation_cleans_expired_reservation(): void
     {
@@ -240,7 +240,7 @@ class ReservationServiceTest extends TestCase
         $seat = new Seat();
         $seat->id = $seatId;
         $seat->event_id = $eventId;
-        $seat->status = 'reserved'; // Expired rezervasyon var, seat reserved durumda
+        $seat->status = 'reserved'; // Expired reservation exists, seat is in reserved state
 
         $expiredReservation = new Reservation();
         $expiredReservation->id = 'expired-reservation-id';
@@ -261,14 +261,14 @@ class ReservationServiceTest extends TestCase
             ->with($eventId)
             ->andReturn($event);
 
-        // Service'de expired rezervasyon temizlendikten sonra seat tekrar kontrol edilmiyor
-        // Sadece 1 kez findByIdWithLock çağrılıyor (başta)
-        // Expired rezervasyon temizlendikten sonra seat status'u available yapılıyor
-        // Ama seat tekrar kontrol edilmediği için, seat status'u zaten available olmalı
+        // After expired reservation is cleaned up in service, seat is not checked again
+        // findByIdWithLock is only called once (at the beginning)
+        // After expired reservation is cleaned up, seat status is set to available
+        // But since seat is not checked again, seat status should already be available
 
-        // Çözüm: Seat'i baştan available yapalım
-        // Service'de: if ($seat->status === 'reserved') kontrolü geçmeyecek, updateStatus çağrılmayacak
-        $seat->status = 'available'; // Baştan available yap
+        // Solution: Make seat available from the start
+        // In service: if ($seat->status === 'reserved') check will not pass, updateStatus will not be called
+        $seat->status = 'available'; // Make available from the start
 
         $this->seatRepositoryMock
             ->shouldReceive('findById')
@@ -276,20 +276,20 @@ class ReservationServiceTest extends TestCase
             ->with($seatId)
             ->andReturn($seat);
 
-        // findActiveByEventAndSeat expired'ları döndürmez (expires_at > now() kontrolü var)
-        // Expired rezervasyon varsa null döner, service direkt create'e geçer
-        // Ama expired rezervasyon DB'de olduğu için unique constraint hatası alınır
-        // Bu test senaryosu için: Expired rezervasyon zaten cleanup job tarafından temizlenmiş olmalı
-        // Veya test senaryosunu değiştir: Expired rezervasyon yok, direkt yeni rezervasyon oluştur
+        // findActiveByEventAndSeat does not return expired ones (has expires_at > now() check)
+        // If expired reservation exists, returns null, service goes directly to create
+        // But since expired reservation is in DB, unique constraint error is received
+        // For this test scenario: Expired reservation should already be cleaned up by cleanup job
+        // Or change test scenario: No expired reservation, directly create new reservation
 
-        // Not: Service'deki expired kontrolü gereksiz çünkü findActiveByEventAndSeat zaten expired'ları döndürmez
-        // Ama şimdilik test'i düzelt: findActiveByEventAndSeat null döner, create başarılı olur
-        // (Expired rezervasyon zaten cleanup job tarafından temizlenmiş varsayılıyor)
+        // Note: Expired check in service is unnecessary because findActiveByEventAndSeat already doesn't return expired ones
+        // But for now fix the test: findActiveByEventAndSeat returns null, create succeeds
+        // (Expired reservation is assumed to already be cleaned up by cleanup job)
         $this->reservationRepositoryMock
             ->shouldReceive('findActiveByEventAndSeat')
             ->once()
             ->with($eventId, $seatId)
-            ->andReturn(null); // Expired rezervasyonlar findActiveByEventAndSeat'te döndürülmez
+            ->andReturn(null); // Expired reservations are not returned in findActiveByEventAndSeat
 
         $this->reservationRepositoryMock
             ->shouldReceive('create')
@@ -309,7 +309,7 @@ class ReservationServiceTest extends TestCase
     }
 
     /**
-     * Test: Event bulunamadı
+     * Test: Event not found
      */
     public function test_create_reservation_event_not_found(): void
     {
@@ -324,13 +324,13 @@ class ReservationServiceTest extends TestCase
             ->andReturn(null);
 
         $this->expectException(ModelNotFoundException::class);
-        $this->expectExceptionMessage('Event bulunamadı.');
+        $this->expectExceptionMessage('Event not found.');
 
         $this->reservationService->createReservation($eventId, $seatId, $userId);
     }
 
     /**
-     * Test: Başarılı satın alma
+     * Test: Successful purchase
      */
     public function test_purchase_reservation_success(): void
     {
@@ -354,7 +354,7 @@ class ReservationServiceTest extends TestCase
         $ticket->event_id = 'event-id';
         $ticket->seat_id = 'seat-id';
         $ticket->reservation_id = $reservationId;
-        $ticket->price = (string) $price; // Decimal field için string'e çevir
+        $ticket->price = (string) $price; // Convert to string for decimal field
 
         $this->reservationRepositoryMock
             ->shouldReceive('findById')
@@ -362,8 +362,8 @@ class ReservationServiceTest extends TestCase
             ->with($reservationId)
             ->andReturn($reservation);
 
-        // Update sonrası reservation'ın status'unu CONFIRMED yap
-        // Repository'nin update metodu fresh() çağırıyor, bu yüzden yeni bir instance döndürüyor
+        // Set reservation status to CONFIRMED after update
+        // Repository's update method calls fresh(), so it returns a new instance
         $confirmedReservation = new Reservation();
         $confirmedReservation->id = $reservationId;
         $confirmedReservation->event_id = 'event-id';
@@ -413,7 +413,7 @@ class ReservationServiceTest extends TestCase
     }
 
     /**
-     * Test: Rezervasyon süresi dolmuş
+     * Test: Reservation expired
      */
     public function test_purchase_reservation_expired(): void
     {
@@ -432,13 +432,13 @@ class ReservationServiceTest extends TestCase
             ->andReturn($reservation);
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Rezervasyon süresi dolmuş.');
+        $this->expectExceptionMessage('Reservation has expired.');
 
         $this->reservationService->purchaseReservation($reservationId, $price);
     }
 
     /**
-     * Test: Rezervasyon durumu uygun değil
+     * Test: Reservation status not suitable
      */
     public function test_purchase_reservation_invalid_status(): void
     {
@@ -447,7 +447,7 @@ class ReservationServiceTest extends TestCase
 
         $reservation = new Reservation();
         $reservation->id = $reservationId;
-        $reservation->status = Reservation::STATUS_CONFIRMED; // Zaten satın alınmış
+        $reservation->status = Reservation::STATUS_CONFIRMED; // Already purchased
 
         $this->reservationRepositoryMock
             ->shouldReceive('findById')
@@ -456,13 +456,13 @@ class ReservationServiceTest extends TestCase
             ->andReturn($reservation);
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bu rezervasyon satın alınamaz.');
+        $this->expectExceptionMessage('This reservation cannot be purchased.');
 
         $this->reservationService->purchaseReservation($reservationId, $price);
     }
 
     /**
-     * Test: Kalan bilet sayısı hesaplama
+     * Test: Calculate remaining ticket count
      */
     public function test_get_available_seats_count(): void
     {
@@ -496,7 +496,7 @@ class ReservationServiceTest extends TestCase
     }
 
     /**
-     * Test: Rezervasyon iptal etme
+     * Test: Cancel reservation
      */
     public function test_cancel_reservation_success(): void
     {
@@ -543,16 +543,16 @@ class ReservationServiceTest extends TestCase
     }
 
     /**
-     * Test: Başka kullanıcının rezervasyonunu iptal etme
+     * Test: Cancel another user's reservation
      */
     public function test_cancel_reservation_unauthorized(): void
     {
         $reservationId = '019a89a4-b24e-7219-931c-18a4c1125626';
-        $userId = 1; // Farklı kullanıcı
+        $userId = 1; // Different user
 
         $reservation = new Reservation();
         $reservation->id = $reservationId;
-        $reservation->user_id = 2; // Başka kullanıcı
+        $reservation->user_id = 2; // Another user
         $reservation->status = Reservation::STATUS_PENDING;
 
         $this->reservationRepositoryMock
@@ -562,7 +562,7 @@ class ReservationServiceTest extends TestCase
             ->andReturn($reservation);
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bu rezervasyon size ait değil.');
+        $this->expectExceptionMessage('This reservation does not belong to you.');
 
         $this->reservationService->cancelReservation($reservationId, $userId);
     }

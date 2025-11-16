@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Collection;
  * SeatRepository Interface
  * 
  * SOLID - Interface Segregation Principle (ISP):
- * Bu interface sadece Seat veri erişim işlemlerini tanımlar.
+ * This interface only defines Seat data access operations.
  */
 interface SeatRepositoryInterface
 {
     /**
-     * ID'ye göre seat bulur.
+     * Find seat by ID.
      *
      * @param string $id
      * @return Seat|null
@@ -22,7 +22,7 @@ interface SeatRepositoryInterface
     public function findById(string $id): ?Seat;
 
     /**
-     * ID'ye göre seat bulur (row lock ile) - Opsiyonel, gerekirse kullanılabilir.
+     * Find seat by ID (with row lock) - Optional, can be used if needed.
      *
      * @param string $id
      * @return Seat|null
@@ -30,7 +30,7 @@ interface SeatRepositoryInterface
     public function findByIdWithLock(string $id): ?Seat;
 
     /**
-     * Event için müsait seat'leri getirir.
+     * Get available seats for event.
      *
      * @param string $eventId
      * @param int $limit
@@ -39,7 +39,7 @@ interface SeatRepositoryInterface
     public function findAvailableByEvent(string $eventId, int $limit = 10): Collection;
 
     /**
-     * Event için toplam seat sayısını getirir.
+     * Get total seat count for event.
      *
      * @param string $eventId
      * @return int
@@ -47,7 +47,7 @@ interface SeatRepositoryInterface
     public function countByEvent(string $eventId): int;
 
     /**
-     * Seat status'unu günceller.
+     * Update seat status.
      *
      * @param Seat $seat
      * @param string $status
@@ -56,11 +56,11 @@ interface SeatRepositoryInterface
     public function updateStatus(Seat $seat, string $status): bool;
 
     /**
-     * Toplu seat oluşturur.
+     * Create seats in bulk.
      *
      * @param string $eventId
      * @param int $totalSeats
-     * @return int Oluşturulan seat sayısı
+     * @return int Number of seats created
      */
     public function createBulk(string $eventId, int $totalSeats): int;
 }

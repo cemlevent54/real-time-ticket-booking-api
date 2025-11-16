@@ -8,14 +8,14 @@ use App\Models\User;
  * UserRepository Interface
  * 
  * SOLID - Interface Segregation Principle (ISP):
- * Bu interface sadece User veri erişim işlemlerini tanımlar.
- * Repository pattern ile veri erişim katmanını soyutlar ve
- * bağımlılıkları tersine çevirir (Dependency Inversion Principle).
+ * This interface only defines User data access operations.
+ * Abstracts the data access layer with repository pattern and
+ * inverts dependencies (Dependency Inversion Principle).
  */
 interface UserRepositoryInterface
 {
     /**
-     * Email adresine göre kullanıcı bulur.
+     * Find user by email address.
      *
      * @param string $email
      * @return User|null
@@ -23,7 +23,7 @@ interface UserRepositoryInterface
     public function findByEmail(string $email): ?User;
 
     /**
-     * Yeni kullanıcı oluşturur.
+     * Create a new user.
      *
      * @param array $data
      * @return User

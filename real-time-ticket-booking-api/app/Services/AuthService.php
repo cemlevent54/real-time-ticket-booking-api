@@ -13,15 +13,15 @@ use Illuminate\Validation\ValidationException;
  * AuthService
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece kimlik doğrulama iş mantığından sorumludur.
- * HTTP istekleri veya veritabanı işlemleri ile ilgilenmez.
+ * This class is only responsible for authentication business logic.
+ * Does not handle HTTP requests or database operations.
  * 
  * SOLID - Dependency Inversion Principle (DIP):
- * UserRepositoryInterface ve JwtService'e bağımlıdır, somut implementasyonlara değil.
- * Bu sayede farklı repository ve token servisleri kullanılabilir.
+ * Depends on UserRepositoryInterface and JwtService, not on concrete implementations.
+ * This allows different repository and token services to be used.
  * 
  * SOLID - Open/Closed Principle (OCP):
- * Interface kullanarak genişletilebilir, değiştirilemez yapıdadır.
+ * Extensible through interfaces, closed for modification.
  */
 class AuthService
 {
@@ -36,7 +36,7 @@ class AuthService
     }
 
     /**
-     * Kullanıcı kaydı yapar.
+     * Register a new user.
      * 
      * @param array $data ['name', 'email', 'password']
      * @return array ['user' => User, 'token' => string]
@@ -44,46 +44,46 @@ class AuthService
      */
     public function register(array $data): array
     {
-        Log::channel('stderr')->info("🔐 [AUTH SERVICE] Register işlemi başlatıldı", [
+        Log::channel('stderr')->info("[AUTH SERVICE] Register process started", [
             'email' => $data['email'],
             'name' => $data['name'],
         ]);
 
-        // Email kontrolü - mevcut mu?
+        // Check if email already exists
         $existingUser = $this->userRepository->findByEmail($data['email']);
 
         if ($existingUser) {
-            Log::channel('stderr')->warning("⚠️ [AUTH SERVICE] Email zaten kullanılıyor", [
+            Log::channel('stderr')->warning("[AUTH SERVICE] Email already in use", [
                 'email' => $data['email'],
             ]);
             throw ValidationException::withMessages([
-                'email' => ['Bu email adresi zaten kullanılıyor.'],
+                'email' => ['This email address is already in use.'],
             ]);
         }
 
-        // Password'ü hashle
+        // Hash password
         $data['password'] = Hash::make($data['password']);
-        Log::channel('stderr')->debug("🔑 [AUTH SERVICE] Password hash'lendi");
+        Log::channel('stderr')->debug("[AUTH SERVICE] Password hashed");
 
-        // Kullanıcıyı oluştur
+        // Create user
         $user = $this->userRepository->create($data);
-        Log::channel('stderr')->info("✅ [AUTH SERVICE] Kullanıcı oluşturuldu", [
+        Log::channel('stderr')->info("[AUTH SERVICE] User created", [
             'user_id' => $user->id,
             'email' => $user->email,
         ]);
 
-        // JWT token oluştur
-        // JWT token yapısı: header.payload.signature
+        // Generate JWT token
+        // JWT token structure: header.payload.signature
         // Header: {"alg": "HS256", "typ": "JWT"}
         // Payload: {"sub": user_id, "email": email, "iat": timestamp, "exp": timestamp}
         // Signature: HMACSHA256(base64UrlEncode(header) + "." + base64UrlEncode(payload), secret)
         $token = $this->jwtService->generateToken($user);
-        Log::channel('stderr')->info("🎫 [AUTH SERVICE] JWT token oluşturuldu", [
+        Log::channel('stderr')->info("[AUTH SERVICE] JWT token generated", [
             'user_id' => $user->id,
             'token_preview' => substr($token, 0, 30) . '...',
         ]);
 
-        Log::channel('stderr')->info("✅ [AUTH SERVICE] Register işlemi başarılı", [
+        Log::channel('stderr')->info("[AUTH SERVICE] Register process successful", [
             'user_id' => $user->id,
         ]);
 
@@ -94,7 +94,7 @@ class AuthService
     }
 
     /**
-     * Kullanıcı girişi yapar.
+     * Login user.
      * 
      * @param array $data ['email', 'password']
      * @return array ['user' => User, 'token' => string]
@@ -102,39 +102,39 @@ class AuthService
      */
     public function login(array $data): array
     {
-        Log::channel('stderr')->info("🔐 [AUTH SERVICE] Login işlemi başlatıldı", [
+        Log::channel('stderr')->info("[AUTH SERVICE] Login process started", [
             'email' => $data['email'],
         ]);
 
-        // Auth::attempt ile kimlik doğrulama
+        // Authenticate using Auth::attempt
         if (!Auth::attempt($data)) {
-            Log::channel('stderr')->warning("⚠️ [AUTH SERVICE] Login başarısız - Email veya şifre hatalı", [
+            Log::channel('stderr')->warning("[AUTH SERVICE] Login failed - Invalid email or password", [
                 'email' => $data['email'],
             ]);
             throw ValidationException::withMessages([
-                'email' => ['Email veya şifre hatalı.'],
+                'email' => ['Invalid email or password.'],
             ]);
         }
 
-        // Kullanıcıyı al
+        // Get authenticated user
         $user = Auth::user();
-        Log::channel('stderr')->info("✅ [AUTH SERVICE] Kimlik doğrulama başarılı", [
+        Log::channel('stderr')->info("[AUTH SERVICE] Authentication successful", [
             'user_id' => $user->id,
             'email' => $user->email,
         ]);
 
-        // JWT token oluştur
-        // JWT token yapısı: header.payload.signature
+        // Generate JWT token
+        // JWT token structure: header.payload.signature
         // Header: {"alg": "HS256", "typ": "JWT"}
         // Payload: {"sub": user_id, "email": email, "iat": timestamp, "exp": timestamp}
         // Signature: HMACSHA256(base64UrlEncode(header) + "." + base64UrlEncode(payload), secret)
         $token = $this->jwtService->generateToken($user);
-        Log::channel('stderr')->info("🎫 [AUTH SERVICE] JWT token oluşturuldu", [
+        Log::channel('stderr')->info("[AUTH SERVICE] JWT token generated", [
             'user_id' => $user->id,
             'token_preview' => substr($token, 0, 30) . '...',
         ]);
 
-        Log::channel('stderr')->info("✅ [AUTH SERVICE] Login işlemi başarılı", [
+        Log::channel('stderr')->info("[AUTH SERVICE] Login process successful", [
             'user_id' => $user->id,
         ]);
 

@@ -8,16 +8,16 @@ use App\Models\User;
  * UserRepository Implementation
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece veritabanı işlemlerinden sorumludur.
- * İş mantığı içermez, sadece veri erişim katmanını yönetir.
+ * This class is only responsible for database operations.
+ * Does not contain business logic, only manages the data access layer.
  * 
  * SOLID - Dependency Inversion Principle (DIP):
- * UserRepositoryInterface'e bağımlıdır, somut User model'ine değil.
+ * Depends on UserRepositoryInterface, not on concrete User model.
  */
 class UserRepository implements UserRepositoryInterface
 {
     /**
-     * Email adresine göre kullanıcı bulur.
+     * Find user by email address.
      *
      * @param string $email
      * @return User|null
@@ -28,7 +28,7 @@ class UserRepository implements UserRepositoryInterface
     }
 
     /**
-     * Yeni kullanıcı oluşturur.
+     * Create a new user.
      *
      * @param array $data
      * @return User

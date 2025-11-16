@@ -9,16 +9,16 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  * EventRepository Implementation
  * 
  * SOLID - Single Responsibility Principle (SRP):
- * Bu sınıf sadece veritabanı işlemlerinden sorumludur.
- * İş mantığı içermez, sadece veri erişim katmanını yönetir.
+ * This class is only responsible for database operations.
+ * Does not contain business logic, only manages the data access layer.
  * 
  * SOLID - Dependency Inversion Principle (DIP):
- * EventRepositoryInterface'e bağımlıdır, somut Event model'ine değil.
+ * Depends on EventRepositoryInterface, not on concrete Event model.
  */
 class EventRepository implements EventRepositoryInterface
 {
     /**
-     * Tüm event'leri getirir (paginated).
+     * Get all events (paginated).
      *
      * @param int $perPage
      * @return LengthAwarePaginator
@@ -32,7 +32,7 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /**
-     * ID'ye göre event bulur.
+     * Find event by ID.
      *
      * @param string $id
      * @return Event|null
@@ -44,7 +44,7 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /**
-     * Yeni event oluşturur.
+     * Create a new event.
      *
      * @param array $data
      * @return Event
@@ -55,7 +55,7 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /**
-     * Event'i günceller.
+     * Update event.
      *
      * @param Event $event
      * @param array $data
@@ -68,7 +68,7 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /**
-     * Event'i siler (soft delete).
+     * Delete event (soft delete).
      *
      * @param Event $event
      * @return bool
@@ -79,7 +79,7 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /**
-     * Event'i kalıcı olarak siler.
+     * Permanently delete event.
      *
      * @param Event $event
      * @return bool

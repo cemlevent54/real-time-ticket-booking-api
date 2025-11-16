@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Collection;
  * ReservationRepository Interface
  * 
  * SOLID - Interface Segregation Principle (ISP):
- * Bu interface sadece Reservation veri erişim işlemlerini tanımlar.
- * Repository pattern ile veri erişim katmanını soyutlar ve
- * bağımlılıkları tersine çevirir (Dependency Inversion Principle).
+ * This interface only defines Reservation data access operations.
+ * Abstracts the data access layer with repository pattern and
+ * inverts dependencies (Dependency Inversion Principle).
  */
 interface ReservationRepositoryInterface
 {
     /**
-     * ID'ye göre reservation bulur.
+     * Find reservation by ID.
      *
      * @param string $id
      * @return Reservation|null
@@ -24,7 +24,7 @@ interface ReservationRepositoryInterface
     public function findById(string $id): ?Reservation;
 
     /**
-     * Event ve seat'e göre aktif reservation bulur.
+     * Find active reservation by event and seat.
      *
      * @param string $eventId
      * @param string $seatId
@@ -33,7 +33,7 @@ interface ReservationRepositoryInterface
     public function findActiveByEventAndSeat(string $eventId, string $seatId): ?Reservation;
 
     /**
-     * Yeni reservation oluşturur.
+     * Create a new reservation.
      *
      * @param array $data
      * @return Reservation
@@ -41,7 +41,7 @@ interface ReservationRepositoryInterface
     public function create(array $data): Reservation;
 
     /**
-     * Reservation'i günceller.
+     * Update reservation.
      *
      * @param Reservation $reservation
      * @param array $data
@@ -50,7 +50,7 @@ interface ReservationRepositoryInterface
     public function update(Reservation $reservation, array $data): Reservation;
 
     /**
-     * Süresi dolmuş reservation'ları getirir.
+     * Get expired reservations.
      *
      * @param int $limit
      * @return Collection
@@ -58,7 +58,7 @@ interface ReservationRepositoryInterface
     public function findExpired(int $limit = 100): Collection;
 
     /**
-     * Event için aktif reservation sayısını getirir.
+     * Get count of active reservations for event.
      *
      * @param string $eventId
      * @return int
@@ -66,7 +66,7 @@ interface ReservationRepositoryInterface
     public function countActiveByEvent(string $eventId): int;
 
     /**
-     * Reservation'i iptal eder.
+     * Cancel reservation.
      *
      * @param Reservation $reservation
      * @return bool
@@ -74,7 +74,7 @@ interface ReservationRepositoryInterface
     public function cancel(Reservation $reservation): bool;
 
     /**
-     * Reservation'i kalıcı olarak siler (hard delete).
+     * Permanently delete reservation (hard delete).
      *
      * @param Reservation $reservation
      * @return bool

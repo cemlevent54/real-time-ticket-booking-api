@@ -20,8 +20,8 @@ class AppServiceProvider extends ServiceProvider
      * Register any application services.
      * 
      * SOLID - Dependency Inversion Principle (DIP):
-     * Interface'leri somut implementasyonlara bağlar.
-     * Bu sayede farklı repository implementasyonları kolayca değiştirilebilir.
+     * Binds interfaces to concrete implementations.
+     * This allows different repository implementations to be easily swapped.
      */
     public function register(): void
     {

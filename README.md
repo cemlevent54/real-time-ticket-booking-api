@@ -30,111 +30,75 @@
 
 ### Introduction
 
-Bu proje, bir etkinlik veya ulaşım sistemi için gerçek zamanlı bilet rezervasyonu 
-yapmayı mümkün kılan bir REST API’dir. Amaç, aynı bilet için birden fazla kullanıcının 
-aynı anda rezervasyon yapmaya çalıştığı durumlarda ortaya çıkan eşzamanlılık (concurrency) 
-problemlerini çözmektir. Laravel framework’ü kullanılarak geliştirilmiş bu API; 
-modüler, test edilebilir ve ölçeklenebilir bir yapıya sahiptir. Kullanıcılar, bilet seçimi 
-ve ödeme işlemlerini sorunsuz şekilde gerçekleştirebilir, sistem ise aynı biletin 
-birden fazla kişi tarafından rezerve edilmesini önler.
+This project is a REST API that enables real-time ticket booking for events or transportation systems. The goal is to solve concurrency problems that arise when multiple users try to make reservations for the same ticket simultaneously. Built using the Laravel framework, this API has a modular, testable, and scalable structure. Users can seamlessly perform ticket selection and payment operations, while the system prevents the same ticket from being reserved by multiple people.
 
 ### Problem Definition
 
-Geleneksel bilet rezervasyon sistemlerinde, birden fazla kullanıcı aynı anda aynı bilet için 
-rezervasyon yapmaya çalıştığında sistemde tutarsızlıklar oluşabilir. Örneğin, iki kullanıcı 
-aynı bilet için ödeme sürecini başlattığında, sistem aynı biletin iki defa satılmasına 
-izin verebilir. Bu tür durumlar hem müşteri memnuniyetsizliğine hem de finansal 
-kayıplara yol açar.
+In traditional ticket booking systems, inconsistencies can occur when multiple users try to make reservations for the same ticket simultaneously. For example, when two users start the payment process for the same ticket, the system may allow the same ticket to be sold twice. Such situations lead to both customer dissatisfaction and financial losses.
 
+The main problems this project aims to solve are:
 
-Bu proje ile çözülmek istenen temel problemler şunlardır:
+1. **Conflicting reservation requests:** Safe management of reservation requests made simultaneously for the same ticket.
 
-1. **Çakışan rezervasyon talepleri:** Aynı bilet için eşzamanlı olarak yapılan rezervasyon 
-isteklerinin güvenli bir şekilde yönetilmesi.
+2. **Data Consistency:** Ticket status should always be accurate and up-to-date; a sold ticket should not be offered for sale again.
 
-2. **Veri Tutarlılığı:** Bilet durumu her zaman doğru ve güncel olmalı; satılmış bir bilet 
-tekrar satışa sunulmamalı.
-
-3. **Hız ve performans:** Yüksek trafikli durumlarda bile sistem sorunsuz çalışmalı ve 
-kullanıcılar bekletilmemeli.
+3. **Speed and performance:** The system should work smoothly even in high-traffic situations, and users should not be kept waiting.
 
 
 ### Problem Analysis
 
-1. **Bilet Seçimi:** Kullanıcılar biletleri görüntüler ve bir bilet seçer. Bu aşamada sistem,
-biletin mevcut olup olmadığını kontrol eder.
+1. **Ticket Selection:** Users view tickets and select one. At this stage, the system checks whether the ticket is available.
 
-2. **Rezervasyon başlatma:** Kullanıcı rezervasyon talebinde bulunduğunda, eğer koltuk müsait ise 
-sistem geçici bir rezervasyon oluşturur. Bu rezervasyon belirli bir süre boyunca kullanıcıya ayrılır 
-ve bu süre içinde kullanıcı ödeme işlemini tamamlamalıdır.
+2. **Reservation Initiation:** When a user makes a reservation request, if the seat is available, the system creates a temporary reservation. This reservation is reserved for the user for a certain period, and the user must complete the payment process within this time.
 
-3. **Rezervasyon onaylama:** Belirlenen süre içerisinde kullanıcı ödeme işlemini tamamlarsa, 
-rezervasyon 
-onaylanır ve bilet oluşturulur. Bu durumda koltuk artık satılmış olarak işaretlenir ve başka bir 
-kullanıcı tarafından rezerve edilemez.
+3. **Reservation Confirmation:** If the user completes the payment process within the specified time, the reservation is confirmed and a ticket is created. In this case, the seat is marked as sold and cannot be reserved by another user.
 
-4. **Eşzamanlı istekler:** Birden fazla kullanıcı aynı anda aynı bilet için rezervasyon talebinde 
-bulunabilir. Bu durumda sistem, sadece bir kullanıcının rezervasyonunu kabul etmeli ve diğer 
-istekleri reddetmelidir. Aksi takdirde aynı bilet birden fazla kişiye satılabilir.
+4. **Concurrent Requests:** Multiple users may make reservation requests for the same ticket at the same time. In this case, the system should accept only one user's reservation and reject other requests. Otherwise, the same ticket could be sold to multiple people.
 
-5. **Süresi dolan rezervasyonlar:** Eğer kullanıcı belirlenen süre içerisinde ödeme işlemini 
-tamamlamazsa, geçici rezervasyon iptal edilir ve koltuk tekrar müsait hale gelir. Bu işlem otomatik 
-olarak sistem tarafından gerçekleştirilir.
+5. **Expired Reservations:** If the user does not complete the payment process within the specified time, the temporary reservation is cancelled and the seat becomes available again. This process is performed automatically by the system.
 
 
 ### Problem Solution Approach
 
-Bu proje, gerçek zamanlı bilet rezervasyonunda eşzamanlılık problemlerini çözmek için 
-tasarlanmıştır. Kullanıcılar aynı anda aynı koltuğu rezerve etmeye çalıştığında veri 
-tutarlılığını korumak kritik bir noktadır. Projede bunun çözümü, mimari yapı, iş mantığı ve 
-veritabanı tasarımı üzerinden bir arada sağlanmıştır.
+This project is designed to solve concurrency problems in real-time ticket booking. Maintaining data consistency when users try to reserve the same seat simultaneously is a critical point. In this project, the solution is provided together through architectural structure, business logic, and database design.
 
-1. **Katmanlı Mimari (Layered Architecture)**
-Proje, katmanlı mimari yaklaşımını benimsemiştir. Bu, kodun okunabilirliğini ve 
-test edilebilirliğini artırır. Her katmanın sorumlulukları net olarak ayrılmıştır:
-   - **Controller Katmanı:** HTTP isteklerini alır ve doğrulama yapar. İş mantığını direkt olarak burada yazmak yerine, Service katmanına yönlendirir. 
-   Böylece Controller sadece API uç noktası işlevi görür.
-   - **Service Katmanı:** İş mantığının merkezi burasıdır. Rezervasyon oluşturma, satın alma, 
-   iptal ve expired rezervasyon temizleme gibi tüm işlemler burada yönetilir. Bu katman, 
-   işlemleri transaction içine alarak atomic (bölünmez) hale getirir ve veri tutarlılığını 
-   garanti eder.
-   - **Repository Katmanı:** Veritabanı ile ilgili tüm işlemler bu katmanda yapılır. 
-   Repository'ler interface tabanlı tasarlanmıştır, bu sayede farklı veri kaynaklarına veya test 
-   ortamına geçiş kolaydır. Ayrıca veritabanı sorgularını soyutlayarak Service katmanının 
-   temiz kalmasını sağlar. 
-   - **Model Katmanı:** Veritabanı tablolarını temsil eden Eloquent modeller bulunur. 
-   ORM sayesinde veritabanı işlemleri basit metodlarla yönetilir.
+1. **Layered Architecture**
+The project adopts a layered architecture approach. This increases code readability and testability. The responsibilities of each layer are clearly separated:
+   - **Controller Layer:** Receives HTTP requests and performs validation. Instead of writing business logic directly here, it redirects to the Service layer. Thus, the Controller only functions as an API endpoint.
+   - **Service Layer:** This is the center of business logic. All operations such as reservation creation, purchase, cancellation, and expired reservation cleanup are managed here. This layer makes operations atomic (indivisible) by placing them in transactions and guarantees data consistency.
+   - **Repository Layer:** All database-related operations are performed in this layer. Repositories are designed based on interfaces, making it easy to switch to different data sources or test environments. It also keeps the Service layer clean by abstracting database queries.
+   - **Model Layer:** Eloquent models representing database tables are located here. Database operations are managed with simple methods thanks to ORM.
 
-2. **Tasarım Prensipleri**
-   - **SOLID Prensipleri:** Kod, Single Responsibility Principle (SRP) ve Dependency Inversion Principle (DIP) gibi prensiplere göre yazılmıştır. Her sınıf tek bir sorumluluğa sahiptir ve bağımlılıklar interface üzerinden yönetilir. Bu, sistemi hem genişletilebilir hem de test edilebilir yapar.
-   - **Dependency Injection:** Tüm servisler ve repository bağımlılıkları constructor ile enjekte edilir. Böylece testlerde mock objeler kullanılabilir ve servisler daha esnek olur.
-   - **Interface-Based Design:** Repository'ler interface üzerinden tanımlandığı için farklı veritabanı veya storage çözümleri kolayca entegre edilebilir.
+2. **Design Principles**
+   - **SOLID Principles:** The code is written according to principles such as Single Responsibility Principle (SRP) and Dependency Inversion Principle (DIP). Each class has a single responsibility and dependencies are managed through interfaces. This makes the system both extensible and testable.
+   - **Dependency Injection:** All service and repository dependencies are injected via constructor. This allows the use of mock objects in tests and makes services more flexible.
+   - **Interface-Based Design:** Since repositories are defined through interfaces, different database or storage solutions can be easily integrated.
    
-3. **Eşzamanlılık (Concurrency) Çözümü**
-Projenin en kritik noktası eşzamanlı rezervasyon durumudur:
-    1. **Unique Constraint Kullanımı**
-       - Her koltuk için veritabanında unique constraint tanımlıdır (event_id + seat_id).
-       - Aynı anda birden fazla kullanıcı aynı koltuğu rezerve etmeye çalıştığında, veritabanı bir duplicate entry hatası döndürür.
-       - Bu sayede pessimistic veya optimistic locking kullanmadan, veritabanı seviyesinde atomic ve güvenli bir kontrol sağlanır.
-    2. **Transaction Kullanımı**
-       - Rezervasyon ve satın alma işlemleri transaction içine alınır.
-       - Eğer işlem sırasında bir hata oluşursa, tüm değişiklikler rollback olur ve veri tutarlılığı korunur.
-    3. **Kritik Adımların Yönetimi**
-       - Koltuk müsait mi kontrolü
-       - Expired rezervasyonların temizlenmesi
-       - Rezervasyon oluşturma
-       - Koltuk durumunu güncelleme
-    Bu adımlar transaction içinde yapılır, böylece aynı anda iki işlem çakışsa bile DB constraint devreye girer ve sadece bir işlem başarılı olur.
-    4. **Logging ve Transaction Log**
-       - Her işlem için detaylı log tutulur (reservation_request, reservation_created, reservation_failed, purchase_success vb.).
-       - Bu sayede hem hata ayıklama kolaylaşır hem de sistem davranışları izlenebilir.
+3. **Concurrency Solution**
+The most critical point of the project is concurrent reservation situations:
+    1. **Unique Constraint Usage**
+       - A unique constraint is defined in the database for each seat (event_id + seat_id).
+       - When multiple users try to reserve the same seat at the same time, the database returns a duplicate entry error.
+       - This provides atomic and safe control at the database level without using pessimistic or optimistic locking.
+    2. **Transaction Usage**
+       - Reservation and purchase operations are placed in transactions.
+       - If an error occurs during the operation, all changes are rolled back and data consistency is maintained.
+    3. **Management of Critical Steps**
+       - Checking if seat is available
+       - Cleaning expired reservations
+       - Creating reservation
+       - Updating seat status
+    These steps are performed within a transaction, so even if two operations conflict at the same time, the DB constraint comes into play and only one operation succeeds.
+    4. **Logging and Transaction Log**
+       - Detailed logs are kept for each operation (reservation_request, reservation_created, reservation_failed, purchase_success, etc.).
+       - This both facilitates debugging and allows monitoring of system behaviors.
 
-4. **Neden Pessimistic veya Optimistic Lock Kullanılmadı?**
+4. **Why Not Pessimistic or Optimistic Lock?**
 
-- Unique constraint zaten çoğu eşzamanlılık senaryosunda yeterli güvenliği sağlar.
-- Pessimistic lock performansı düşürür ve deadlock riskini artırır.
-- Optimistic lock, version kontrolü ve ekstra kod karmaşıklığı gerektirir.
-- Bu sistem için koltuk çakışmaları nadiren olur, bu yüzden DB constraint + transaction kombinasyonu en basit ve etkili çözümdür.
+- Unique constraint already provides sufficient security in most concurrency scenarios.
+- Pessimistic lock reduces performance and increases deadlock risk.
+- Optimistic lock requires version control and extra code complexity.
+- For this system, seat conflicts rarely occur, so the DB constraint + transaction combination is the simplest and most effective solution.
 
 
 ### Technologies Used
@@ -193,28 +157,28 @@ php artisan schedule:work
 - Laravel Default Tables: users, password_reset_tokens, migrations, sessions, cache_locks, cache, job_batches, jobs, failed_jobs
 
 - Tickets table:
-Purpose of use: Bir etkinlikteki her koltuğun satın alınabilir bilet kaydını tutar. Rezervasyon veya satın alma gerçekleştiğinde biletin durumu ve ilişkili rezervasyon bilgisi bu tabloda yönetilir.
+Purpose of use: Stores the purchasable ticket record for each seat in an event. When a reservation or purchase occurs, the ticket's status and related reservation information are managed in this table.
 Attributes: id, event_id, seat_id, reservation_id, price, created_at, updated_at, deleted_at
 Foreign Keys: event_id -> events(id), seat_id -> seats(id), reservation_id -> reservations(id) [nullable]
 
 - Reservations table:
-Purpose of use: Kullanıcıların koltukları geçici olarak ayırdığı rezervasyonları tutar. Rezervasyon süresinin dolması, satın alma aşaması ve çakışmaların kontrolü bu tablo üzerinden yapılır.
+Purpose of use: Stores reservations where users temporarily reserve seats. Expiration of reservations, purchase stage, and conflict control are performed through this table.
 Attributes: id, event_id, seat_id, user_id, expires_at, status, created_at, updated_at, deleted_at
 Foreign Keys: event_id -> events(id), seat_id -> seats(id), user_id -> users(id)
-Unique Constraints: (event_id, seat_id) - Bir etkinlik için bir koltuk sadece bir kez rezerve edilebilir
+Unique Constraints: (event_id, seat_id) - A seat for an event can only be reserved once
 
 - Seats table:
-Purpose of use: Etkinlikteki tüm koltukların fiziksel yerleşimini ve durum bilgisini saklar. Rezervasyon ve bilet işlemlerinin koltuk bazlı yönetilmesini sağlar.
+Purpose of use: Stores the physical layout and status information of all seats in an event. Enables seat-based management of reservation and ticket operations.
 Attributes: id, event_id, seat_number, row, column, status, created_at, updated_at, deleted_at
 Foreign Keys: event_id -> events(id)
 
 - Events table:
-Purpose of use: Sistemdeki tüm etkinliklerin temel bilgilerini tutar. Koltuklar, biletler ve rezervasyonlar bu etkinlikler üzerinden ilişkilendirilir.
+Purpose of use: Stores basic information of all events in the system. Seats, tickets, and reservations are associated through these events.
 Attributes: id, name, date, start_time, end_time, total_seats, created_at, updated_at, deleted_at
 Foreign Keys: -
 
 - Transaction Logs table:
-Purpose of use: Rezervasyon, satın alma ve hata süreçlerindeki tüm kritik işlemlerin kaydını tutar. Eşzamanlılık sorunlarını analiz etmek, hataları izlemek ve sistem davranışını incelemek için kullanılır.
+Purpose of use: Keeps records of all critical operations in reservation, purchase, and error processes. Used to analyze concurrency issues, track errors, and examine system behavior.
 Attributes: id, type, message, metadata, created_at, updated_at
 Foreign Keys: -
 
@@ -222,9 +186,11 @@ Foreign Keys: -
 
 #### Authentication Endpoints
 
+BASE URL: http://127.0.0.1:8000
+
 - POST /api/auth/register
    
-   - description: Yeni kullanıcı kaydı oluşturur.
+   - description: Creates a new user registration.
    - curl request example:
    ```bash
    curl -X POST http://127.0.0.1:8000/api/auth/register \
@@ -241,7 +207,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Kayıt başarılı.",
+     "message": "Registration successful.",
      "data": {
        "user": {
          "id": "1",
@@ -255,7 +221,7 @@ Foreign Keys: -
  
  - POST /api/auth/login
 
-   - description: Kullanıcı girişi yapar ve JWT token döndürür.
+   - description: Performs user login and returns JWT token.
    - curl request example:
    ```bash
    curl -X POST http://127.0.0.1:8000/api/auth/login \
@@ -271,7 +237,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Giriş başarılı.",
+     "message": "Login successful.",
      "data": {
        "user": {
          "id": "1",
@@ -285,7 +251,7 @@ Foreign Keys: -
   
  - POST /api/auth/logout
 
-   - description: Kullanıcı çıkışı yapar. 
+   - description: Performs user logout. 
    - curl request example:
    ```bash
    curl -X POST http://127.0.0.1:8000/api/auth/logout \
@@ -296,14 +262,14 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Çıkış başarılı. Token'ı client tarafında siliniz."
+     "message": "Logout successful. Please delete the token on the client side."
    }
    ```
 #### Event Endpoints
 
 - GET /api/events
 
-   - description: Tüm event'leri sayfalanmış (paginated) liste olarak getirir. per_page query parametresi ile sayfa başına kayıt sayısı belirlenebilir.
+   - description: Retrieves all events as a paginated list. The number of records per page can be determined with the per_page query parameter.
    - curl request example:
    ```bash
    curl -X GET http://127.0.0.1:8000/api/events?per_page=15 \
@@ -314,7 +280,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Event'ler başarıyla getirildi.",
+     "message": "Events retrieved successfully.",
      "data": {
        "current_page": 1,
        "data": [
@@ -340,7 +306,7 @@ Foreign Keys: -
 
 - POST /api/events
 
-   - description: Yeni event oluşturur ve belirtilen total_seats sayısı kadar seat'i otomatik olarak oluşturur.
+   - description: Creates a new event and automatically creates seats equal to the specified total_seats number.
    - curl request example:
    ```bash
    curl -X POST http://127.0.0.1:8000/api/events \
@@ -360,7 +326,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Event başarıyla oluşturuldu.",
+     "message": "Event created successfully.",
      "data": {
        "id": "019a897b-9ac4-7104-94ac-2513703c1081",
        "name": "Konser",
@@ -376,7 +342,7 @@ Foreign Keys: -
 
 - GET /api/events/{id}
 
-   - description: Belirli bir event'in detaylarını getirir. Event ile ilişkili seats, reservations ve tickets bilgilerini de içerir.
+   - description: Retrieves details of a specific event. Also includes information about seats, reservations, and tickets related to the event.
    - curl request example:
    ```bash
    curl -X GET http://127.0.0.1:8000/api/events/019a897b-9ac4-7104-94ac-2513703c1081 \
@@ -387,7 +353,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Event başarıyla getirildi.",
+     "message": "Event retrieved successfully.",
      "data": {
        "id": "019a897b-9ac4-7104-94ac-2513703c1081",
        "name": "Konser",
@@ -406,7 +372,7 @@ Foreign Keys: -
 
 - PUT /api/events/{id}
 
-   - description: Event bilgilerini günceller. Tüm alanlar optional (sometimes) olduğu için sadece gönderilen alanlar güncellenir.
+   - description: Updates event information. Since all fields are optional (sometimes), only the sent fields are updated.
    - curl request example:
    ```bash
    curl -X PUT http://127.0.0.1:8000/api/events/019a897b-9ac4-7104-94ac-2513703c1081 \
@@ -423,7 +389,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Event başarıyla güncellendi.",
+     "message": "Event updated successfully.",
      "data": {
        "id": "019a897b-9ac4-7104-94ac-2513703c1081",
        "name": "Güncellenmiş Konser",
@@ -439,7 +405,7 @@ Foreign Keys: -
 
 - DELETE /api/events/{id}
 
-   - description: Event'i soft delete ile siler. İlişkili seats, reservations ve tickets verileri korunur.
+   - description: Deletes the event using soft delete. Related seats, reservations, and tickets data are preserved.
    - curl request example:
    ```bash
    curl -X DELETE http://127.0.0.1:8000/api/events/019a897b-9ac4-7104-94ac-2513703c1081 \
@@ -450,7 +416,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Event başarıyla silindi."
+     "message": "Event deleted successfully."
    }
    ```
 
@@ -458,7 +424,7 @@ Foreign Keys: -
 
 - GET /api/events/{id}/seats
 
-   - description: Event'e ait seat'leri listeler. status (available, reserved, sold) ve limit query parametreleri ile filtreleme yapılabilir.
+   - description: Lists seats belonging to the event. Filtering can be done with status (available, reserved, sold) and limit query parameters.
    - curl request example:
    ```bash
    curl -X GET "http://127.0.0.1:8000/api/events/019a897b-9ac4-7104-94ac-2513703c1081/seats?status=available&limit=100" \
@@ -469,7 +435,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Seat'ler başarıyla getirildi.",
+     "message": "Seats retrieved successfully.",
      "data": {
        "seats": [
          {
@@ -500,7 +466,7 @@ Foreign Keys: -
 
 - POST /api/events/{id}/seats
 
-   - description: Mevcut bir event için seat'leri oluşturur. Event'in total_seats değeri kadar seat oluşturulur. Eğer event için zaten seat'ler varsa hata döner.
+   - description: Creates seats for an existing event. Seats are created equal to the event's total_seats value. If seats already exist for the event, an error is returned.
    - curl request example:
    ```bash
    curl -X POST http://127.0.0.1:8000/api/events/019a897b-9ac4-7104-94ac-2513703c1081/seats \
@@ -511,7 +477,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Seat'ler başarıyla oluşturuldu.",
+     "message": "Seats created successfully.",
      "data": {
        "created_seats": 100
      }
@@ -522,7 +488,7 @@ Foreign Keys: -
 
 - POST /api/reservations
    
-   - description: İlgili event ve seat bilgileri ile 5 dakika süreli rezervasyon oluşturur. 
+   - description: Creates a reservation with a 5-minute duration using the related event and seat information. 
    - curl request example:
    ```bash
    curl -X POST http://127.0.0.1:8000/api/reservations \
@@ -539,7 +505,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Rezervasyon başarıyla oluşturuldu.",
+     "message": "Reservation created successfully.",
      "data": {
        "reservation": {
          "id": "019a897b-9ac4-7104-94ac-2513703c1084",
@@ -559,7 +525,7 @@ Foreign Keys: -
 
 - POST /api/reservations/purchase
    
-   - description: Rezervasyonu satın alır ve ticket oluşturur. Rezervasyon status'u confirmed olarak güncellenir ve seat status'u sold olur.
+   - description: Purchases the reservation and creates a ticket. Reservation status is updated to confirmed and seat status becomes sold.
    - curl request example:
    ```bash
    curl -X POST http://127.0.0.1:8000/api/reservations/purchase \
@@ -576,7 +542,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Rezervasyon başarıyla satın alındı.",
+     "message": "Reservation purchased successfully.",
      "data": {
        "reservation": {
          "id": "019a897b-9ac4-7104-94ac-2513703c1084",
@@ -603,7 +569,7 @@ Foreign Keys: -
 
 - GET /api/reservations/events/{eventId}/available
 
-   - description: Event için kalan bilet sayısını hesaplar ve döndürür. total_seats, reserved, sold ve available bilgilerini içerir.
+   - description: Calculates and returns the remaining ticket count for the event. Includes total_seats, reserved, sold, and available information.
    - curl request example:
    ```bash
    curl -X GET http://127.0.0.1:8000/api/reservations/events/019a897b-9ac4-7104-94ac-2513703c1081/available \
@@ -614,7 +580,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Kalan bilet sayısı başarıyla getirildi.",
+     "message": "Remaining ticket count retrieved successfully.",
      "data": {
        "total_seats": 100,
        "reserved": 20,
@@ -626,7 +592,7 @@ Foreign Keys: -
 
 - DELETE /api/reservations/{id}
 
-   - description: Rezervasyonu iptal eder. Sadece rezervasyon sahibi (user_id) kendi rezervasyonunu iptal edebilir. Rezervasyon status'u cancelled olur ve seat tekrar available durumuna döner.
+   - description: Cancels the reservation. Only the reservation owner (user_id) can cancel their own reservation. Reservation status becomes cancelled and seat returns to available status.
    - curl request example:
    ```bash
    curl -X DELETE http://127.0.0.1:8000/api/reservations/019a897b-9ac4-7104-94ac-2513703c1084 \
@@ -637,7 +603,7 @@ Foreign Keys: -
    ```bash
    {
      "success": true,
-     "message": "Rezervasyon başarıyla iptal edildi."
+     "message": "Reservation cancelled successfully."
    }
    ```
 
@@ -645,216 +611,216 @@ Foreign Keys: -
 
 **CleanupExpiredReservations Job**
 
-Süresi dolmuş rezervasyonları otomatik olarak temizleyen bir arka plan işidir. Kullanıcılar rezervasyon yaptıktan sonra belirli bir süre içinde (5 dakika) ödeme yapmazlarsa, rezervasyon süresi dolar ve koltuk tekrar müsait hale gelmelidir. Bu job, süresi dolmuş rezervasyonları bulur, siler ve ilgili koltukları tekrar müsait duruma getirir.
+A background job that automatically cleans up expired reservations. If users do not make payment within a certain period (5 minutes) after making a reservation, the reservation expires and the seat should become available again. This job finds expired reservations, deletes them, and makes the related seats available again.
 
-**Çalışma Mantığı:**
-- Sistem, süresi dolmuş ve henüz ödeme yapılmamış (pending durumundaki) rezervasyonları arar
-- Bulunan her rezervasyon için:
-  - Rezervasyon silinir
-  - İlgili koltuğun durumu ***reserved*** ise ***available*** olarak güncellenir, böylece koltuk tekrar rezerve edilebilir hale gelir
+**Working Mechanism:**
+- The system searches for expired reservations that have not yet been paid (in pending status)
+- For each found reservation:
+  - The reservation is deleted
+  - If the related seat's status is ***reserved***, it is updated to ***available***, so the seat becomes reservable again
 
-**Job Çalıştırma:**
+**Running the Job:**
 
-Manuel olarak çalıştırmak için:
+To run manually:
 ```bash
 php artisan reservations:cleanup-expired --limit=100
 ```
 
-Job, Laravel scheduler tarafından her dakika otomatik olarak çalıştırılır. Scheduler'ı sürekli çalıştırmak için:
+The job is automatically run every minute by the Laravel scheduler. To run the scheduler continuously:
 ```bash
 php artisan schedule:work
 ```
 
-Bu komut arka planda çalışır ve siz durdurmadığınız sürece scheduler'ı aktif tutar. Her dakika scheduled job'ları kontrol eder ve çalıştırır.
+This command runs in the background and keeps the scheduler active until you stop it. It checks and runs scheduled jobs every minute.
 
 ### Testing Documentation
 
-Testlerin çalıştırılması:
+Running tests:
 ```bash
 php artisan test
 ```
 
 #### Unit Tests
 
-Spesifik bir test dosyasının çalıştırılması:
+Running a specific test file:
 ```bash
 php artisan test --filter EventServiceTest
 ```
 
-Spesifik bir test metodunun çalıştırılması:
+Running a specific test method:
 ```bash
 php artisan test --filter test_get_all_success
 ```
 
 ##### Event Service Tests
 
-Event Service testlerinin çalıştırılması:
+Running Event Service tests:
 ```bash
 php artisan test --filter EventServiceTest
 ```
 
-Event Service Testleri:
+Event Service Tests:
 
 - test_get_all_success
-   - description: Tüm event'leri sayfalanmış liste olarak getirme işlemini test eder.
-   - beklenen sonuc: Event listesi başarıyla döner.
+   - description: Tests retrieving all events as a paginated list.
+   - expected result: Event list is returned successfully.
 
 - test_find_by_id_success
-   - description: ID'ye göre event bulma işlemini test eder (başarılı senaryo).
-   - beklenen sonuc: Event bulunur ve bilgileri doğru şekilde döner.
+   - description: Tests finding an event by ID (successful scenario).
+   - expected result: Event is found and information is returned correctly.
 
 - test_find_by_id_not_found
-   - description: Var olmayan bir event ID'si ile arama yapıldığında hata fırlatılmasını test eder.
-   - beklenen sonuc: "Event bulunamadı." hatası döner.
+   - description: Tests that an error is thrown when searching with a non-existent event ID.
+   - expected result: "Event not found." error is returned.
 
 - test_create_success
-   - description: Yeni event oluşturma işlemini test eder. Event oluşturulduktan sonra otomatik olarak seat'lerin de oluşturulduğunu kontrol eder.
-   - beklenen sonuc: Event başarıyla oluşturulur ve 100 adet seat oluşturulur.
+   - description: Tests creating a new event. Checks that seats are automatically created after the event is created.
+   - expected result: Event is created successfully and 100 seats are created.
 
 - test_create_invalid_time_range
-   - description: Başlangıç saati bitiş saatinden sonra olan event oluşturma işlemini test eder.
-   - beklenen sonuc: "Başlangıç saati bitiş saatinden önce olmalıdır." hatası döner.
+   - description: Tests creating an event where start time is after end time.
+   - expected result: "Start time must be before end time." error is returned.
 
 - test_create_equal_start_end_time
-   - description: Başlangıç saati bitiş saatine eşit olan event oluşturma işlemini test eder.
-   - beklenen sonuc: "Başlangıç saati bitiş saatinden önce olmalıdır." hatası döner.
+   - description: Tests creating an event where start time equals end time.
+   - expected result: "Start time must be before end time." error is returned.
 
 - test_update_success
-   - description: Event güncelleme işlemini test eder (başarılı senaryo).
-   - beklenen sonuc: Event başarıyla güncellenir.
+   - description: Tests updating an event (successful scenario).
+   - expected result: Event is updated successfully.
 
 - test_update_event_not_found
-   - description: Var olmayan bir event'i güncelleme işlemini test eder.
-   - beklenen sonuc: "Event bulunamadı." hatası döner.
+   - description: Tests updating a non-existent event.
+   - expected result: "Event not found." error is returned.
 
 - test_update_invalid_time_range
-   - description: Geçersiz saat aralığı ile event güncelleme işlemini test eder.
-   - beklenen sonuc: "Başlangıç saati bitiş saatinden önce olmalıdır." hatası döner.
+   - description: Tests updating an event with an invalid time range.
+   - expected result: "Start time must be before end time." error is returned.
 
 - test_create_seats_for_event_success
-   - description: Mevcut bir event için seat oluşturma işlemini test eder (başarılı senaryo).
-   - beklenen sonuc: 100 adet seat başarıyla oluşturulur.
+   - description: Tests creating seats for an existing event (successful scenario).
+   - expected result: 100 seats are created successfully.
 
 - test_create_seats_for_event_not_found
-   - description: Var olmayan bir event için seat oluşturma işlemini test eder.
-   - beklenen sonuc: "Event bulunamadı." hatası döner.
+   - description: Tests creating seats for a non-existent event.
+   - expected result: "Event not found." error is returned.
 
 - test_create_seats_for_event_already_exists
-   - description: Zaten seat'leri olan bir event için tekrar seat oluşturma işlemini test eder.
-   - beklenen sonuc: "Bu event için zaten seat'ler oluşturulmuş." hatası döner.
+   - description: Tests creating seats again for an event that already has seats.
+   - expected result: "Seats have already been created for this event." error is returned.
 
 - test_delete_success
-   - description: Event silme işlemini test eder (başarılı senaryo).
-   - beklenen sonuc: Event başarıyla silinir.
+   - description: Tests deleting an event (successful scenario).
+   - expected result: Event is deleted successfully.
 
 - test_delete_event_not_found
-   - description: Var olmayan bir event'i silme işlemini test eder.
-   - beklenen sonuc: "Event bulunamadı." hatası döner.
+   - description: Tests deleting a non-existent event.
+   - expected result: "Event not found." error is returned.
 
 ##### Reservation Service Tests
 
-Reservation Service testlerinin çalıştırılması:
+Running Reservation Service tests:
 ```bash
 php artisan test --filter ReservationServiceTest
 ```
 
-Reservation Service Testleri:
+Reservation Service Tests:
 
 - test_create_reservation_success
-   - description: Başarılı rezervasyon oluşturma işlemini test eder. Event ve seat'in mevcut olduğu, seat'in müsait olduğu durumu test eder.
-   - beklenen sonuc: Rezervasyon başarıyla oluşturulur ve seat durumu "reserved" olarak güncellenir.
+   - description: Tests successful reservation creation. Tests the scenario where event and seat exist, and seat is available.
+   - expected result: Reservation is created successfully and seat status is updated to "reserved".
 
 - test_create_reservation_seat_not_available
-   - description: Müsait olmayan bir koltuk için rezervasyon oluşturma işlemini test eder.
-   - beklenen sonuc: "Bu koltuk müsait değil." hatası döner.
+   - description: Tests creating a reservation for a seat that is not available.
+   - expected result: "This seat is not available." error is returned.
 
 - test_create_reservation_active_reservation_exists
-   - description: Zaten aktif rezervasyonu olan bir koltuk için yeni rezervasyon oluşturma işlemini test eder.
-   - beklenen sonuc: "Bu koltuk zaten rezervasyonlu." hatası döner.
+   - description: Tests creating a new reservation for a seat that already has an active reservation.
+   - expected result: "This seat is already reserved." error is returned.
 
 - test_create_reservation_cleans_expired_reservation
-   - description: Süresi dolmuş rezervasyonu olan bir koltuk için yeni rezervasyon oluşturma işlemini test eder. Expired rezervasyon temizlenir ve yeni rezervasyon oluşturulur.
-   - beklenen sonuc: Yeni rezervasyon başarıyla oluşturulur.
+   - description: Tests creating a new reservation for a seat with an expired reservation. Expired reservation is cleaned and a new reservation is created.
+   - expected result: New reservation is created successfully.
 
 - test_create_reservation_event_not_found
-   - description: Var olmayan bir event için rezervasyon oluşturma işlemini test eder.
-   - beklenen sonuc: "Event bulunamadı." hatası döner.
+   - description: Tests creating a reservation for a non-existent event.
+   - expected result: "Event not found." error is returned.
 
 - test_purchase_reservation_success
-   - description: Rezervasyonu satın alma işlemini test eder (başarılı senaryo). Ticket oluşturulur, rezervasyon status'u confirmed olur ve seat status'u sold olur.
-   - beklenen sonuc: Rezervasyon satın alınır, ticket oluşturulur ve rezervasyon status'u confirmed olur.
+   - description: Tests purchasing a reservation (successful scenario). Ticket is created, reservation status becomes confirmed and seat status becomes sold.
+   - expected result: Reservation is purchased, ticket is created and reservation status becomes confirmed.
 
 - test_purchase_reservation_expired
-   - description: Süresi dolmuş rezervasyonu satın alma işlemini test eder.
-   - beklenen sonuc: "Rezervasyon süresi dolmuş." hatası döner.
+   - description: Tests purchasing an expired reservation.
+   - expected result: "Reservation has expired." error is returned.
 
 - test_purchase_reservation_invalid_status
-   - description: Zaten satın alınmış (confirmed) bir rezervasyonu tekrar satın alma işlemini test eder.
-   - beklenen sonuc: "Bu rezervasyon satın alınamaz." hatası döner.
+   - description: Tests purchasing an already purchased (confirmed) reservation again.
+   - expected result: "This reservation cannot be purchased." error is returned.
 
 - test_get_available_seats_count
-   - description: Event için kalan bilet sayısını hesaplama işlemini test eder. Total seats, reserved, sold ve available değerlerini hesaplar.
-   - beklenen sonuc: Doğru bilet sayıları döner (total: 100, reserved: 20, sold: 30, available: 50).
+   - description: Tests calculating the remaining ticket count for an event. Calculates total seats, reserved, sold, and available values.
+   - expected result: Correct ticket counts are returned (total: 100, reserved: 20, sold: 30, available: 50).
 
 - test_cancel_reservation_success
-   - description: Rezervasyon iptal etme işlemini test eder (başarılı senaryo). Rezervasyon sahibi kendi rezervasyonunu iptal eder.
-   - beklenen sonuc: Rezervasyon iptal edilir ve seat durumu "available" olarak güncellenir.
+   - description: Tests cancelling a reservation (successful scenario). Reservation owner cancels their own reservation.
+   - expected result: Reservation is cancelled and seat status is updated to "available".
 
 - test_cancel_reservation_unauthorized
-   - description: Başka bir kullanıcının rezervasyonunu iptal etme işlemini test eder.
-   - beklenen sonuc: "Bu rezervasyon size ait değil." hatası döner.
+   - description: Tests cancelling another user's reservation.
+   - expected result: "This reservation does not belong to you." error is returned.
 
 #### Feature Tests
 
-Feature testlerinin çalıştırılması:
+Running feature tests:
 ```bash
 php artisan test --filter ReservationRaceConditionTest
 ```
 
 ##### Reservation Race Condition Test
 
-Bu test, eşzamanlı rezervasyon durumunda sistemin doğru çalışıp çalışmadığını kontrol eder. Aynı anda birden fazla kullanıcı aynı koltuğu rezerve etmeye çalıştığında, sadece birinin başarılı olması ve diğerlerinin reddedilmesi beklenir.
+This test checks whether the system works correctly in concurrent reservation situations. When multiple users try to reserve the same seat at the same time, only one should succeed and others should be rejected.
 
-**Test Senaryosu:**
+**Test Scenario:**
 
-1. **Kullanıcı Hazırlığı:**
-   - 5 kullanıcı sisteme kayıt olur ve giriş yapar
-   - Her kullanıcı için JWT token alınır
+1. **User Preparation:**
+   - 5 users register and log in to the system
+   - JWT token is obtained for each user
 
-2. **Event Oluşturma:**
-   - 25 Kasım 2025, 21:00-23:00 saatleri arasında bir konser etkinliği oluşturulur
-   - Etkinlik kapasitesi 2 koltuk olarak ayarlanır
-   - Event oluşturulduğunda otomatik olarak 2 adet seat oluşturulur
+2. **Event Creation:**
+   - A concert event is created for November 25, 2025, between 21:00-23:00
+   - Event capacity is set to 2 seats
+   - When the event is created, 2 seats are automatically created
 
-3. **İlk Bilet Satın Alma:**
-   - İlk kullanıcı (User 1) bir koltuk için rezervasyon yapar
-   - Rezervasyonu satın alır (ticket oluşturulur)
-   - Koltuk durumu "sold" olarak güncellenir
-   - Kalan kapasite 1'e düşer (2 - 1 = 1)
+3. **First Ticket Purchase:**
+   - First user (User 1) makes a reservation for a seat
+   - Purchases the reservation (ticket is created)
+   - Seat status is updated to "sold"
+   - Remaining capacity drops to 1 (2 - 1 = 1)
 
-4. **Eşzamanlı Rezervasyon Testi (Race Condition):**
-   - Kalan 4 kullanıcı (User 2, 3, 4, 5) aynı anda kalan tek koltuk için rezervasyon yapmaya çalışır
-   - 4 istek eşzamanlı olarak gönderilir
+4. **Concurrent Reservation Test (Race Condition):**
+   - Remaining 4 users (User 2, 3, 4, 5) try to make reservations for the remaining single seat at the same time
+   - 4 requests are sent simultaneously
 
-**Beklenen Sonuçlar:**
+**Expected Results:**
 
-1. **Rezervasyon Sonuçları:**
-   - Sadece 1 rezervasyon başarılı olur (201 status code)
-   - 3 rezervasyon başarısız olur (hata mesajı döner)
+1. **Reservation Results:**
+   - Only 1 reservation succeeds (201 status code)
+   - 3 reservations fail (error message returned)
 
-2. **Veritabanı Durumu:**
-   - Veritabanında sadece 1 aktif (pending) rezervasyon bulunur
-   - Toplam 1 ticket satılmış durumda olur
-   - Kalan koltuk sayısı 0 olur (2 - 1 sold - 1 reserved = 0)
+2. **Database State:**
+   - Only 1 active (pending) reservation is found in the database
+   - Total of 1 ticket is sold
+   - Remaining seat count becomes 0 (2 - 1 sold - 1 reserved = 0)
 
-3. **Sistem Tutarlılığı:**
-   - Aynı koltuk için birden fazla rezervasyon oluşturulmaz
-   - Unique constraint sayesinde veritabanı seviyesinde koruma sağlanır
-   - Sistem veri tutarlılığını korur
+3. **System Consistency:**
+   - Multiple reservations are not created for the same seat
+   - Database-level protection is provided through unique constraint
+   - System maintains data consistency
 
-**Test Amacı:**
+**Test Purpose:**
 
-Bu test, sistemin eşzamanlılık (concurrency) durumlarında doğru çalıştığını doğrular. Unique constraint ve transaction mekanizması sayesinde, aynı anda gelen isteklerde bile sadece bir rezervasyon başarılı olur ve veri tutarlılığı korunur.
+This test verifies that the system works correctly in concurrency situations. Thanks to unique constraint and transaction mechanism, even in simultaneous requests, only one reservation succeeds and data consistency is maintained.
 
 
 ### Complete Folder Structure
